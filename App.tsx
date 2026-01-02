@@ -893,11 +893,12 @@ const PostsList = () => {
 
 const PostForm = ({ isEdit = false }) => {
   const navigate = useNavigate();
+  const { id } = useParams();
+  const currentPost = isEdit ? mockPosts.find(p => p.id === id) : null;
   const [content, setContent] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Submitting content:", content); // For debug
     toast.success(isEdit ? "Cập nhật bài viết thành công" : "Tạo bài viết mới thành công");
     navigate('/posts');
   }
@@ -917,7 +918,7 @@ const PostForm = ({ isEdit = false }) => {
             <CardContent className="p-6 space-y-4">
               <div className="space-y-2">
                 <Label>Tiêu đề</Label>
-                <Input defaultValue={isEdit ? mockPosts[0].title : ''} required />
+                <Input defaultValue={currentPost?.title || ''} required />
               </div>
               
               <div className="space-y-2">
@@ -934,7 +935,7 @@ const PostForm = ({ isEdit = false }) => {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label>Trạng thái</Label>
-                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue={currentPost?.status || 'Draft'}>
                   <option value="Published">Đã xuất bản</option>
                   <option value="Draft">Bản nháp</option>
                   <option value="Archived">Lưu trữ</option>
@@ -942,7 +943,7 @@ const PostForm = ({ isEdit = false }) => {
               </div>
               <div className="space-y-2">
                 <Label>Danh mục</Label>
-                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue={currentPost?.category || ''}>
                   {mockPostCategories.map(cat => (
                      <option key={cat.id} value={cat.name}>{cat.name}</option>
                   ))}
@@ -954,10 +955,17 @@ const PostForm = ({ isEdit = false }) => {
           <Card>
             <CardHeader><CardTitle className="text-base">Ảnh đại diện</CardTitle></CardHeader>
             <CardContent>
-               <div className="border-2 border-dashed border-slate-200 rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors">
+              {currentPost?.thumbnail ? (
+                <div className="relative">
+                  <img src={currentPost.thumbnail} alt="" className="w-full h-40 object-cover rounded-lg" />
+                  <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-8 w-8"><Trash2 size={14} /></Button>
+                </div>
+              ) : (
+                <div className="border-2 border-dashed border-slate-200 rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors">
                   <Upload size={24} className="text-slate-400 mb-2"/>
                   <span className="text-sm text-slate-500">Kéo thả hoặc click để tải lên</span>
-               </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
