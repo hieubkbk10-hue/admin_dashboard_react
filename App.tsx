@@ -2453,15 +2453,17 @@ const LayoutOption = ({ value, label, current, onChange }: { value: string, labe
 
 // --- HERO BANNER PREVIEW COMPONENT ---
 type PreviewDevice = 'desktop' | 'tablet' | 'mobile';
+type PreviewStyle = 'fullwidth' | 'overlay' | 'split';
 
 const HeroBannerPreview = ({ 
   slides, 
-  brandColor 
+  brandColor
 }: { 
   slides: Array<{ id: number; image: string; link: string }>; 
   brandColor: string;
 }) => {
   const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<PreviewStyle>('fullwidth');
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const deviceWidths = {
@@ -2470,47 +2472,234 @@ const HeroBannerPreview = ({
     mobile: 'w-[375px] max-w-full'
   };
 
-  const deviceAspects = {
-    desktop: 'aspect-[1920/600]',
-    tablet: 'aspect-[768/400]',
-    mobile: 'aspect-[375/450]'
-  };
-
   const devices = [
     { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
     { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
     { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
   ];
 
+  const styles = [
+    { id: 'fullwidth' as const, label: 'Slider' },
+    { id: 'overlay' as const, label: 'Fade + Thumbs' },
+    { id: 'split' as const, label: 'Grid Gallery' }
+  ];
+
   const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
   const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
+
+  const currentImage = slides[currentSlide]?.image;
+
+  // Render Style 1: Full-width Slider
+  const renderFullwidthStyle = () => (
+    <div className={cn(
+      "relative overflow-hidden",
+      device === 'desktop' ? 'aspect-[1920/600]' : device === 'tablet' ? 'aspect-[768/400]' : 'aspect-[375/450]'
+    )}>
+      {slides.length > 0 ? (
+        <>
+          {slides.map((slide, idx) => (
+            <div key={slide.id} className={cn(
+              "absolute inset-0 transition-transform duration-500 ease-in-out",
+              idx === currentSlide ? "translate-x-0" : idx < currentSlide ? "-translate-x-full" : "translate-x-full"
+            )}>
+              {slide.image ? (
+                <img src={slide.image} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+                  <div className="w-16 h-16 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: `${brandColor}25` }}>
+                    <ImageIcon size={32} style={{ color: brandColor }} />
+                  </div>
+                  <div className="text-sm font-medium text-slate-500">Banner #{idx + 1}</div>
+                  <div className="text-xs text-slate-400 mt-1">1920x600px</div>
+                </div>
+              )}
+            </div>
+          ))}
+          {slides.length > 1 && (
+            <>
+              <button type="button" onClick={prevSlide} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 shadow-lg flex items-center justify-center hover:bg-white transition-colors">
+                <ChevronLeft size={16} />
+              </button>
+              <button type="button" onClick={nextSlide} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 shadow-lg flex items-center justify-center hover:bg-white transition-colors">
+                <ChevronRight size={16} />
+              </button>
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+                {slides.map((_, idx) => (
+                  <button key={idx} type="button" onClick={() => setCurrentSlide(idx)}
+                    className={cn("w-2 h-2 rounded-full transition-all", idx === currentSlide ? "w-6" : "bg-white/50 hover:bg-white/80")}
+                    style={idx === currentSlide ? { backgroundColor: brandColor } : {}} />
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <div className="w-full h-full flex items-center justify-center bg-slate-50"><span className="text-slate-400 text-sm">Chưa có banner</span></div>
+      )}
+    </div>
+  );
+
+  // Render Style 2: Fade with thumbnails navigation
+  const renderFadeStyle = () => (
+    <div className={cn(
+      "relative overflow-hidden",
+      device === 'desktop' ? 'aspect-[1920/650]' : device === 'tablet' ? 'aspect-[768/450]' : 'aspect-[375/500]'
+    )}>
+      {/* Main slide with fade effect */}
+      <div className="absolute inset-0">
+        {slides.map((slide, idx) => (
+          <div
+            key={slide.id}
+            className={cn(
+              "absolute inset-0 transition-opacity duration-700",
+              idx === currentSlide ? "opacity-100" : "opacity-0"
+            )}
+          >
+            {slide.image ? (
+              <img src={slide.image} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full" style={{ background: `linear-gradient(135deg, ${brandColor}20 0%, ${brandColor}40 100%)` }}>
+                <div className="w-full h-full flex flex-col items-center justify-center">
+                  <div className="w-16 h-16 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: `${brandColor}30` }}>
+                    <ImageIcon size={32} style={{ color: brandColor }} />
+                  </div>
+                  <div className="text-sm font-medium text-slate-500">Banner #{idx + 1}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Thumbnail navigation at bottom */}
+      {slides.length > 1 && (
+        <div className={cn(
+          "absolute bottom-0 left-0 right-0 p-3 flex justify-center gap-2",
+          "bg-gradient-to-t from-black/50 to-transparent"
+        )}>
+          {slides.map((slide, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setCurrentSlide(idx)}
+              className={cn(
+                "rounded overflow-hidden transition-all border-2",
+                idx === currentSlide ? "border-white scale-105" : "border-transparent opacity-70 hover:opacity-100",
+                device === 'mobile' ? 'w-10 h-7' : 'w-14 h-9'
+              )}
+            >
+              {slide.image ? (
+                <img src={slide.image} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full" style={{ backgroundColor: brandColor }}></div>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  // Render Style 3: Grid gallery (show multiple slides at once)
+  const renderGridStyle = () => {
+    const visibleSlides = device === 'mobile' ? 2 : device === 'tablet' ? 3 : 4;
+    const displaySlides = slides.slice(0, visibleSlides);
+    
+    return (
+      <div className={cn(
+        "relative overflow-hidden p-3",
+        device === 'desktop' ? 'aspect-[1920/500]' : device === 'tablet' ? 'aspect-[768/400]' : 'aspect-[375/400]'
+      )} style={{ backgroundColor: `${brandColor}08` }}>
+        <div className={cn(
+          "grid gap-3 h-full",
+          device === 'mobile' ? 'grid-cols-2' : device === 'tablet' ? 'grid-cols-3' : 'grid-cols-4'
+        )}>
+          {displaySlides.map((slide, idx) => (
+            <div
+              key={slide.id}
+              className={cn(
+                "relative rounded-lg overflow-hidden group cursor-pointer",
+                idx === 0 && device !== 'mobile' && "row-span-2"
+              )}
+            >
+              {slide.image ? (
+                <img src={slide.image} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-2" style={{ backgroundColor: `${brandColor}25` }}>
+                    <ImageIcon size={20} style={{ color: brandColor }} />
+                  </div>
+                  <div className="text-xs text-slate-400">#{idx + 1}</div>
+                </div>
+              )}
+              {/* Hover overlay with link indicator */}
+              {slide.link && (
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center">
+                    <ExternalLink size={16} className="text-slate-700" />
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        
+        {/* Show more indicator if there are more slides */}
+        {slides.length > visibleSlides && (
+          <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full text-xs font-medium text-white" style={{ backgroundColor: brandColor }}>
+            +{slides.length - visibleSlides} more
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <Card className="mt-6">
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Eye size={18} />
             Preview giao diện
           </CardTitle>
-          <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
-            {devices.map(({ id, icon: Icon, label }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setDevice(id)}
-                className={cn(
-                  "px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all",
-                  device === id
-                    ? "bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-slate-100"
-                    : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-                )}
-                title={label}
-              >
-                <Icon size={14} />
-                <span className="hidden sm:inline">{label}</span>
-              </button>
-            ))}
+          <div className="flex gap-2">
+            {/* Style Tabs */}
+            <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+              {styles.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setPreviewStyle(id)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                    previewStyle === id
+                      ? "bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-slate-100"
+                      : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {/* Device Tabs */}
+            <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+              {devices.map(({ id, icon: Icon, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setDevice(id)}
+                  className={cn(
+                    "px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1 transition-all",
+                    device === id
+                      ? "bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-slate-100"
+                      : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  )}
+                  title={label}
+                >
+                  <Icon size={14} />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </CardHeader>
@@ -2537,17 +2726,12 @@ const HeroBannerPreview = ({
             {/* Header Mockup */}
             <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div 
-                  className="w-8 h-8 rounded-lg" 
-                  style={{ backgroundColor: brandColor }}
-                ></div>
+                <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: brandColor }}></div>
                 <div className="w-20 h-3 bg-slate-200 dark:bg-slate-700 rounded"></div>
               </div>
               {device !== 'mobile' && (
                 <div className="flex gap-4">
-                  {[1,2,3,4].map(i => (
-                    <div key={i} className="w-12 h-2 bg-slate-100 dark:bg-slate-800 rounded"></div>
-                  ))}
+                  {[1,2,3,4].map(i => (<div key={i} className="w-12 h-2 bg-slate-100 dark:bg-slate-800 rounded"></div>))}
                 </div>
               )}
               {device === 'mobile' && (
@@ -2559,86 +2743,10 @@ const HeroBannerPreview = ({
               )}
             </div>
 
-            {/* Hero Banner Slider */}
-            <div className={cn("relative overflow-hidden", deviceAspects[device])}>
-              {slides.length > 0 ? (
-                <>
-                  {slides.map((slide, idx) => (
-                    <div
-                      key={slide.id}
-                      className={cn(
-                        "absolute inset-0 transition-transform duration-500 ease-in-out",
-                        idx === currentSlide ? "translate-x-0" : idx < currentSlide ? "-translate-x-full" : "translate-x-full"
-                      )}
-                    >
-                      {slide.image ? (
-                        <img 
-                          src={slide.image} 
-                          alt={`Slide ${idx + 1}`} 
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div 
-                          className="w-full h-full flex flex-col items-center justify-center"
-                          style={{ backgroundColor: `${brandColor}15` }}
-                        >
-                          <div 
-                            className="w-16 h-16 rounded-xl flex items-center justify-center mb-3"
-                            style={{ backgroundColor: `${brandColor}25` }}
-                          >
-                            <ImageIcon size={32} style={{ color: brandColor }} />
-                          </div>
-                          <div className="text-sm font-medium text-slate-500">Banner #{idx + 1}</div>
-                          <div className="text-xs text-slate-400 mt-1">Kích thước: 1920x600px</div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-
-                  {/* Slider Controls */}
-                  {slides.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={prevSlide}
-                        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 dark:bg-slate-900/80 shadow-lg flex items-center justify-center hover:bg-white dark:hover:bg-slate-900 transition-colors"
-                      >
-                        <ChevronLeft size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={nextSlide}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 dark:bg-slate-900/80 shadow-lg flex items-center justify-center hover:bg-white dark:hover:bg-slate-900 transition-colors"
-                      >
-                        <ChevronRight size={16} />
-                      </button>
-
-                      {/* Dots */}
-                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-                        {slides.map((_, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => setCurrentSlide(idx)}
-                            className={cn(
-                              "w-2 h-2 rounded-full transition-all",
-                              idx === currentSlide 
-                                ? "w-6" 
-                                : "bg-white/50 hover:bg-white/80"
-                            )}
-                            style={idx === currentSlide ? { backgroundColor: brandColor } : {}}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-slate-50 dark:bg-slate-800">
-                  <span className="text-slate-400 text-sm">Chưa có banner</span>
-                </div>
-              )}
-            </div>
+            {/* Hero Content - Switch by style */}
+            {previewStyle === 'fullwidth' && renderFullwidthStyle()}
+            {previewStyle === 'overlay' && renderFadeStyle()}
+            {previewStyle === 'split' && renderGridStyle()}
 
             {/* Content below hero mockup */}
             <div className="p-4 space-y-3">
@@ -2653,12 +2761,14 @@ const HeroBannerPreview = ({
           </div>
         </div>
 
-        {/* Device info */}
+        {/* Info */}
         <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
           <span>
-            {device === 'desktop' && '1920px - Màn hình lớn'}
-            {device === 'tablet' && '768px - Máy tính bảng'}
-            {device === 'mobile' && '375px - Điện thoại'}
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
           </span>
           <span>Slide {currentSlide + 1} / {slides.length || 1}</span>
         </div>
