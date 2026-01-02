@@ -21,7 +21,7 @@ import {
   ArrowUp, ArrowDown, GripVertical, ChevronRight, CornerDownRight, ToggleLeft, ToggleRight, LayoutTemplate,
   Image as ImageIcon, HelpCircle, Phone, Briefcase, Star, Award, Grid, MousePointerClick, Users, Search,
   Layout as LayoutIcon, AlignCenter, AlignLeft, AlignRight, Maximize, SlidersHorizontal, ChevronDown as ChevronDownIcon,
-  Calendar, Hash
+  Calendar, Hash, Mail
 } from 'lucide-react';
 import { LexicalEditor } from './components/LexicalEditor';
 
@@ -3978,19 +3978,256 @@ const SettingsPage = () => {
           )}
           
           {activeTab === 'contact' && (
-             <Card>
-               <CardHeader><CardTitle>Thông tin liên hệ</CardTitle></CardHeader>
-               <CardContent className="space-y-4">
-                 <div className="space-y-2">
-                   <Label>Email liên hệ</Label>
-                   <Input defaultValue="contact@vietadmin.com" />
-                 </div>
-                 <div className="space-y-2">
-                   <Label>Hotline</Label>
-                   <Input defaultValue="1900 1234" />
-                 </div>
-               </CardContent>
-             </Card>
+            <Card>
+              <CardHeader><CardTitle>Thông tin liên hệ</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Email liên hệ</Label>
+                  <Input defaultValue="contact@vietadmin.com" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Hotline</Label>
+                  <Input defaultValue="1900 1234" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Địa chỉ</Label>
+                  <Input defaultValue="123 Nguyễn Huệ, Quận 1, TP.HCM" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Facebook</Label>
+                    <Input defaultValue="https://facebook.com/vietadmin" placeholder="URL Facebook" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Zalo</Label>
+                    <Input defaultValue="0901234567" placeholder="Số Zalo" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Google Maps Embed</Label>
+                  <Input defaultValue="https://maps.google.com/..." placeholder="URL nhúng Google Maps" />
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === 'email' && (
+            <>
+              <Card>
+                <CardHeader><CardTitle>Cấu hình SMTP</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>SMTP Host</Label>
+                      <Input defaultValue="smtp.gmail.com" placeholder="smtp.example.com" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>SMTP Port</Label>
+                      <Input defaultValue="587" placeholder="587" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Username</Label>
+                      <Input defaultValue="noreply@vietadmin.com" placeholder="email@example.com" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Password</Label>
+                      <Input type="password" defaultValue="••••••••" placeholder="Mật khẩu SMTP" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Mã hóa</Label>
+                    <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                      <option value="tls">TLS</option>
+                      <option value="ssl">SSL</option>
+                      <option value="none">Không mã hóa</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2 pt-2">
+                    <Button variant="outline" size="sm" onClick={() => toast.success("Gửi email test thành công!")}>
+                      <Mail size={14} className="mr-2" /> Gửi email test
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Email gửi đi</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Tên người gửi</Label>
+                    <Input defaultValue="VietAdmin Shop" placeholder="Tên hiển thị" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Email người gửi</Label>
+                    <Input defaultValue="noreply@vietadmin.com" placeholder="noreply@example.com" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Email nhận thông báo đơn hàng</Label>
+                    <Input defaultValue="orders@vietadmin.com" placeholder="orders@example.com" />
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {activeTab === 'seo' && (
+            <>
+              <Card>
+                <CardHeader><CardTitle>Cài đặt SEO</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Meta Title mặc định</Label>
+                    <Input defaultValue="VietAdmin - Hệ thống bán hàng trực tuyến" />
+                    <p className="text-xs text-slate-500">Tối đa 60 ký tự</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Meta Description mặc định</Label>
+                    <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue="VietAdmin cung cấp giải pháp bán hàng online chuyên nghiệp với hàng ngàn sản phẩm chất lượng cao." />
+                    <p className="text-xs text-slate-500">Tối đa 160 ký tự</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Meta Keywords</Label>
+                    <Input defaultValue="bán hàng online, shop online, vietadmin" placeholder="từ khóa 1, từ khóa 2, ..." />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Hình ảnh OG mặc định</Label>
+                    <div className="flex gap-2">
+                      <Input defaultValue="/og-image.jpg" placeholder="URL hình ảnh" className="flex-1" />
+                      <Button variant="outline"><Upload size={14} /></Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Mã theo dõi & Analytics</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Google Analytics ID</Label>
+                    <Input defaultValue="G-XXXXXXXXXX" placeholder="G-XXXXXXXXXX hoặc UA-XXXXXXXX-X" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Google Tag Manager ID</Label>
+                    <Input defaultValue="" placeholder="GTM-XXXXXXX" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Facebook Pixel ID</Label>
+                    <Input defaultValue="" placeholder="XXXXXXXXXXXXXXXX" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Mã tùy chỉnh (Header)</Label>
+                    <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono text-xs" placeholder="<!-- Custom scripts -->" />
+                    <p className="text-xs text-slate-500">Chèn vào trước thẻ &lt;/head&gt;</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Mã tùy chỉnh (Footer)</Label>
+                    <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono text-xs" placeholder="<!-- Custom scripts -->" />
+                    <p className="text-xs text-slate-500">Chèn vào trước thẻ &lt;/body&gt;</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Robots & Sitemap</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>robots.txt</Label>
+                    <textarea className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono text-xs" defaultValue={`User-agent: *\nAllow: /\nSitemap: https://vietadmin.com/sitemap.xml`} />
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                    <div>
+                      <p className="font-medium text-sm">Sitemap tự động</p>
+                      <p className="text-xs text-slate-500">Tự động tạo sitemap.xml cho trang web</p>
+                    </div>
+                    <div className="w-10 h-5 bg-green-500 rounded-full relative cursor-pointer">
+                      <div className="w-4 h-4 bg-white rounded-full absolute right-0.5 top-0.5 shadow"></div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {activeTab === 'maintenance' && (
+            <>
+              <Card>
+                <CardHeader><CardTitle>Chế độ bảo trì</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border">
+                    <div>
+                      <p className="font-medium">Bật chế độ bảo trì</p>
+                      <p className="text-sm text-slate-500">Khi bật, khách truy cập sẽ thấy trang thông báo bảo trì</p>
+                    </div>
+                    <div className="w-10 h-5 bg-slate-300 rounded-full relative cursor-pointer">
+                      <div className="w-4 h-4 bg-white rounded-full absolute left-0.5 top-0.5 shadow"></div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Tiêu đề trang bảo trì</Label>
+                    <Input defaultValue="Website đang bảo trì" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Nội dung thông báo</Label>
+                    <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue="Chúng tôi đang nâng cấp hệ thống để phục vụ bạn tốt hơn. Vui lòng quay lại sau." />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>IP được phép truy cập (admin)</Label>
+                    <Input placeholder="192.168.1.1, 10.0.0.1" />
+                    <p className="text-xs text-slate-500">Nhập các IP cách nhau bằng dấu phẩy</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Sao lưu & Phục hồi</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-100">
+                    <div>
+                      <p className="font-medium text-blue-900">Sao lưu tự động</p>
+                      <p className="text-sm text-blue-700">Hàng ngày lúc 03:00 AM</p>
+                    </div>
+                    <div className="w-10 h-5 bg-blue-500 rounded-full relative cursor-pointer">
+                      <div className="w-4 h-4 bg-white rounded-full absolute right-0.5 top-0.5 shadow"></div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Bản sao lưu gần nhất</Label>
+                    <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                      <FileText size={16} className="text-slate-500" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">backup_2026-01-02_03-00.zip</p>
+                        <p className="text-xs text-slate-500">125 MB - 02/01/2026 03:00</p>
+                      </div>
+                      <Button variant="outline" size="sm">Tải xuống</Button>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => toast.success("Đang tạo bản sao lưu...")}>
+                      <Save size={14} className="mr-2" /> Sao lưu ngay
+                    </Button>
+                    <Button variant="outline">
+                      <Upload size={14} className="mr-2" /> Phục hồi từ file
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Xóa dữ liệu</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="p-4 bg-red-50 border border-red-100 rounded-lg">
+                    <p className="text-sm text-red-800 mb-3">Các thao tác dưới đây không thể hoàn tác. Hãy cân nhắc kỹ trước khi thực hiện.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50">Xóa cache</Button>
+                      <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50">Xóa log</Button>
+                      <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50">Xóa ảnh không sử dụng</Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
           )}
 
           <div className="flex justify-end">
