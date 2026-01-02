@@ -1842,6 +1842,78 @@ const HomeComponentForm = ({ isEdit = false }) => {
     buttonLink: '/about'
   });
 
+  // Services state
+  const [servicesConfig, setServicesConfig] = useState({
+    layout: 'grid-3',
+    items: [
+      { id: 1, icon: 'Briefcase', title: 'Tư vấn chiến lược', description: 'Đội ngũ chuyên gia giàu kinh nghiệm' },
+      { id: 2, icon: 'Shield', title: 'Bảo hành trọn đời', description: 'Cam kết chất lượng sản phẩm' },
+      { id: 3, icon: 'Truck', title: 'Giao hàng nhanh', description: 'Miễn phí vận chuyển toàn quốc' }
+    ]
+  });
+
+  // Benefits state  
+  const [benefitsConfig, setBenefitsConfig] = useState({
+    layout: 'list',
+    items: [
+      { id: 1, icon: 'Check', title: 'Chất lượng đảm bảo', description: 'Sản phẩm chính hãng 100%' },
+      { id: 2, icon: 'Clock', title: 'Tiết kiệm thời gian', description: 'Giao hàng trong 24h' },
+      { id: 3, icon: 'Shield', title: 'An toàn bảo mật', description: 'Thanh toán được mã hóa' }
+    ]
+  });
+
+  // Testimonials state
+  const [testimonials, setTestimonials] = useState([
+    { id: 1, name: 'Nguyễn Văn A', role: 'CEO, ABC Corp', content: 'Dịch vụ tuyệt vời, rất hài lòng!', avatar: '', rating: 5 },
+    { id: 2, name: 'Trần Thị B', role: 'Manager, XYZ Ltd', content: 'Chất lượng sản phẩm vượt mong đợi.', avatar: '', rating: 5 }
+  ]);
+
+  // Pricing state
+  const [pricingPlans, setPricingPlans] = useState([
+    { id: 1, name: 'Cơ bản', price: '0', period: '/tháng', features: ['Tính năng A', 'Tính năng B'], isPopular: false, buttonText: 'Bắt đầu', buttonLink: '/register' },
+    { id: 2, name: 'Chuyên nghiệp', price: '299.000', period: '/tháng', features: ['Tất cả Cơ bản', 'Tính năng C', 'Tính năng D'], isPopular: true, buttonText: 'Mua ngay', buttonLink: '/checkout' },
+    { id: 3, name: 'Doanh nghiệp', price: 'Liên hệ', period: '', features: ['Tất cả Pro', 'Hỗ trợ 24/7', 'API không giới hạn'], isPopular: false, buttonText: 'Liên hệ', buttonLink: '/contact' }
+  ]);
+
+  // Case Study / Projects state
+  const [projects, setProjects] = useState([
+    { id: 1, title: 'Dự án Website ABC Corp', category: 'Website', image: '', description: 'Thiết kế và phát triển website doanh nghiệp', link: '' },
+    { id: 2, title: 'Ứng dụng Mobile XYZ', category: 'Mobile App', image: '', description: 'Ứng dụng đặt hàng cho chuỗi F&B', link: '' }
+  ]);
+
+  // Career state
+  const [jobPositions, setJobPositions] = useState([
+    { id: 1, title: 'Frontend Developer', department: 'Engineering', location: 'Hà Nội', type: 'Full-time', salary: '15-25 triệu', description: '' },
+    { id: 2, title: 'UI/UX Designer', department: 'Design', location: 'Remote', type: 'Full-time', salary: '12-20 triệu', description: '' }
+  ]);
+
+  // Contact state
+  const [contactConfig, setContactConfig] = useState({
+    showMap: true,
+    mapEmbed: '',
+    address: '123 Nguyễn Huệ, Quận 1, TP.HCM',
+    phone: '1900 1234',
+    email: 'contact@example.com',
+    workingHours: 'Thứ 2 - Thứ 6: 8:00 - 17:00',
+    formFields: ['name', 'email', 'phone', 'message'],
+    socialLinks: [
+      { id: 1, platform: 'facebook', url: '' },
+      { id: 2, platform: 'zalo', url: '' }
+    ]
+  });
+
+  // Footer state
+  const [footerConfig, setFooterConfig] = useState({
+    logo: '',
+    description: 'Công ty TNHH ABC - Đối tác tin cậy của bạn',
+    columns: [
+      { id: 1, title: 'Về chúng tôi', links: [{ label: 'Giới thiệu', url: '/about' }, { label: 'Tuyển dụng', url: '/careers' }] },
+      { id: 2, title: 'Hỗ trợ', links: [{ label: 'FAQ', url: '/faq' }, { label: 'Liên hệ', url: '/contact' }] }
+    ],
+    copyright: '© 2024 VietAdmin. All rights reserved.',
+    showSocialLinks: true
+  });
+
   const handleTypeSelect = (selectedType: string) => {
     setType(selectedType);
     setStep(2);
@@ -2607,7 +2679,501 @@ const HomeComponentForm = ({ isEdit = false }) => {
             </div>
           </div>
         );
-      default: // About, Services, Benefits, Footer, etc. (Rich Text)
+      case 'Services':
+      case 'Benefits':
+        const isServices = type === 'Services';
+        const currentItems = isServices ? servicesConfig.items : benefitsConfig.items;
+        const setCurrentItems = isServices 
+          ? (items: typeof servicesConfig.items) => setServicesConfig({...servicesConfig, items}) 
+          : (items: typeof benefitsConfig.items) => setBenefitsConfig({...benefitsConfig, items});
+        
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-medium">{isServices ? 'Danh sách dịch vụ' : 'Danh sách lợi ích'}</h3>
+              <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
+                const newItem = { id: Date.now(), icon: 'Star', title: '', description: '' };
+                setCurrentItems([...currentItems, newItem]);
+              }}>
+                <Plus size={14} /> Thêm mục
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {currentItems.map((item, index) => (
+                <Card key={item.id} className="relative group hover:border-accent/50 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex gap-4">
+                      <div className="flex flex-col gap-1 pt-1 items-center">
+                        <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">#{index + 1}</span>
+                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" disabled={index === 0}
+                          onClick={() => handleMoveItem(index, 'up', currentItems, setCurrentItems)}>
+                          <ArrowUp size={14} className="text-slate-400 hover:text-accent" />
+                        </Button>
+                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" disabled={index === currentItems.length - 1}
+                          onClick={() => handleMoveItem(index, 'down', currentItems, setCurrentItems)}>
+                          <ArrowDown size={14} className="text-slate-400 hover:text-accent" />
+                        </Button>
+                        <button type="button" onClick={() => setCurrentItems(currentItems.filter(i => i.id !== item.id))}
+                          className="text-slate-400 hover:text-red-500 p-1 rounded-md hover:bg-red-50 transition-colors mt-1">
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      <div className="flex-1 space-y-3">
+                        <div className="grid grid-cols-3 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Icon</Label>
+                            <select className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm"
+                              value={item.icon} onChange={(e) => setCurrentItems(currentItems.map(i => i.id === item.id ? {...i, icon: e.target.value} : i))}>
+                              <option value="Star">Star</option>
+                              <option value="Check">Check</option>
+                              <option value="Shield">Shield</option>
+                              <option value="Clock">Clock</option>
+                              <option value="Briefcase">Briefcase</option>
+                              <option value="Award">Award</option>
+                              <option value="Heart">Heart</option>
+                              <option value="Zap">Zap</option>
+                            </select>
+                          </div>
+                          <div className="col-span-2 space-y-1">
+                            <Label className="text-xs">Tiêu đề</Label>
+                            <Input className="h-9" value={item.title} placeholder="Nhập tiêu đề..."
+                              onChange={(e) => setCurrentItems(currentItems.map(i => i.id === item.id ? {...i, title: e.target.value} : i))} />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Mô tả</Label>
+                          <Input value={item.description} placeholder="Mô tả ngắn..."
+                            onChange={(e) => setCurrentItems(currentItems.map(i => i.id === item.id ? {...i, description: e.target.value} : i))} />
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'Testimonials':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-medium">Đánh giá từ khách hàng</h3>
+              <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
+                setTestimonials([...testimonials, { id: Date.now(), name: '', role: '', content: '', avatar: '', rating: 5 }]);
+              }}>
+                <Plus size={14} /> Thêm đánh giá
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {testimonials.map((item, index) => (
+                <Card key={item.id} className="relative group hover:border-accent/50 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex gap-4">
+                      <div className="flex flex-col gap-1 pt-1 items-center">
+                        <div className="w-12 h-12 rounded-full bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:bg-slate-50">
+                          <UserIcon size={20} className="text-slate-400" />
+                        </div>
+                        <button type="button" onClick={() => setTestimonials(testimonials.filter(t => t.id !== item.id))}
+                          className="text-slate-400 hover:text-red-500 p-1 rounded-md hover:bg-red-50 transition-colors mt-2">
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      <div className="flex-1 space-y-3">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Họ tên</Label>
+                            <Input className="h-9" value={item.name} placeholder="Nguyễn Văn A"
+                              onChange={(e) => setTestimonials(testimonials.map(t => t.id === item.id ? {...t, name: e.target.value} : t))} />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Chức vụ / Công ty</Label>
+                            <Input className="h-9" value={item.role} placeholder="CEO, ABC Corp"
+                              onChange={(e) => setTestimonials(testimonials.map(t => t.id === item.id ? {...t, role: e.target.value} : t))} />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Nội dung đánh giá</Label>
+                          <textarea className="w-full h-20 rounded-md border border-input bg-background px-3 py-2 text-sm" 
+                            value={item.content} placeholder="Nhập nội dung đánh giá..."
+                            onChange={(e) => setTestimonials(testimonials.map(t => t.id === item.id ? {...t, content: e.target.value} : t))} />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Đánh giá sao</Label>
+                          <div className="flex gap-1">
+                            {[1,2,3,4,5].map(star => (
+                              <button key={star} type="button" onClick={() => setTestimonials(testimonials.map(t => t.id === item.id ? {...t, rating: star} : t))}
+                                className={cn("p-1", star <= item.rating ? "text-yellow-400" : "text-slate-300")}>
+                                <Star size={20} fill={star <= item.rating ? "currentColor" : "none"} />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'Pricing':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-medium">Các gói dịch vụ</h3>
+              <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
+                setPricingPlans([...pricingPlans, { id: Date.now(), name: '', price: '', period: '/tháng', features: [], isPopular: false, buttonText: 'Chọn gói', buttonLink: '' }]);
+              }}>
+                <Plus size={14} /> Thêm gói
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {pricingPlans.map((plan, index) => (
+                <Card key={plan.id} className={cn("relative", plan.isPopular && "border-accent ring-1 ring-accent")}>
+                  {plan.isPopular && <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-accent text-white text-xs px-3 py-1 rounded-full">Phổ biến</div>}
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex justify-between items-start">
+                      <Input className="h-9 font-medium" value={plan.name} placeholder="Tên gói"
+                        onChange={(e) => setPricingPlans(pricingPlans.map(p => p.id === plan.id ? {...p, name: e.target.value} : p))} />
+                      <button type="button" onClick={() => setPricingPlans(pricingPlans.filter(p => p.id !== plan.id))}
+                        className="text-slate-400 hover:text-red-500 p-1 ml-2">
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                    <div className="flex gap-2">
+                      <Input className="h-9 flex-1" value={plan.price} placeholder="Giá"
+                        onChange={(e) => setPricingPlans(pricingPlans.map(p => p.id === plan.id ? {...p, price: e.target.value} : p))} />
+                      <Input className="h-9 w-24" value={plan.period} placeholder="/tháng"
+                        onChange={(e) => setPricingPlans(pricingPlans.map(p => p.id === plan.id ? {...p, period: e.target.value} : p))} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Tính năng (mỗi dòng 1 tính năng)</Label>
+                      <textarea className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        value={plan.features.join('\n')} placeholder="Tính năng A&#10;Tính năng B"
+                        onChange={(e) => setPricingPlans(pricingPlans.map(p => p.id === plan.id ? {...p, features: e.target.value.split('\n').filter(f => f.trim())} : p))} />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input type="checkbox" id={`popular-${plan.id}`} checked={plan.isPopular}
+                        onChange={(e) => setPricingPlans(pricingPlans.map(p => p.id === plan.id ? {...p, isPopular: e.target.checked} : p))}
+                        className="w-4 h-4 rounded border-slate-300 text-accent focus:ring-accent" />
+                      <label htmlFor={`popular-${plan.id}`} className="text-sm">Đánh dấu phổ biến</label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input className="h-8 text-sm" value={plan.buttonText} placeholder="Text nút"
+                        onChange={(e) => setPricingPlans(pricingPlans.map(p => p.id === plan.id ? {...p, buttonText: e.target.value} : p))} />
+                      <Input className="h-8 text-sm" value={plan.buttonLink} placeholder="Link"
+                        onChange={(e) => setPricingPlans(pricingPlans.map(p => p.id === plan.id ? {...p, buttonLink: e.target.value} : p))} />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'CaseStudy':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-medium">Dự án tiêu biểu</h3>
+              <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
+                setProjects([...projects, { id: Date.now(), title: '', category: '', image: '', description: '', link: '' }]);
+              }}>
+                <Plus size={14} /> Thêm dự án
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {projects.map((project, index) => (
+                <Card key={project.id} className="relative group hover:border-accent/50 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex gap-4">
+                      <div className="w-32 aspect-video bg-slate-100 rounded-md border border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 flex-shrink-0">
+                        <ImageIcon size={20} className="text-slate-400 mb-1" />
+                        <span className="text-[10px] text-slate-500">Upload</span>
+                      </div>
+                      <div className="flex-1 space-y-3">
+                        <div className="flex justify-between">
+                          <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">#{index + 1}</span>
+                          <button type="button" onClick={() => setProjects(projects.filter(p => p.id !== project.id))}
+                            className="text-slate-400 hover:text-red-500 p-1">
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Tên dự án</Label>
+                            <Input className="h-9" value={project.title} placeholder="Tên dự án"
+                              onChange={(e) => setProjects(projects.map(p => p.id === project.id ? {...p, title: e.target.value} : p))} />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Danh mục</Label>
+                            <Input className="h-9" value={project.category} placeholder="Website, Mobile..."
+                              onChange={(e) => setProjects(projects.map(p => p.id === project.id ? {...p, category: e.target.value} : p))} />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Mô tả ngắn</Label>
+                          <Input value={project.description} placeholder="Mô tả dự án..."
+                            onChange={(e) => setProjects(projects.map(p => p.id === project.id ? {...p, description: e.target.value} : p))} />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Link chi tiết</Label>
+                          <Input value={project.link} placeholder="/projects/abc"
+                            onChange={(e) => setProjects(projects.map(p => p.id === project.id ? {...p, link: e.target.value} : p))} />
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'Career':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-medium">Vị trí tuyển dụng</h3>
+              <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
+                setJobPositions([...jobPositions, { id: Date.now(), title: '', department: '', location: '', type: 'Full-time', salary: '', description: '' }]);
+              }}>
+                <Plus size={14} /> Thêm vị trí
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {jobPositions.map((job, index) => (
+                <Card key={job.id} className="relative group hover:border-accent/50 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex gap-4">
+                      <div className="flex flex-col gap-1 pt-1 items-center">
+                        <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">#{index + 1}</span>
+                        <button type="button" onClick={() => setJobPositions(jobPositions.filter(j => j.id !== job.id))}
+                          className="text-slate-400 hover:text-red-500 p-1 rounded-md hover:bg-red-50 transition-colors mt-2">
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      <div className="flex-1 space-y-3">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Vị trí</Label>
+                            <Input className="h-9" value={job.title} placeholder="Frontend Developer"
+                              onChange={(e) => setJobPositions(jobPositions.map(j => j.id === job.id ? {...j, title: e.target.value} : j))} />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Phòng ban</Label>
+                            <Input className="h-9" value={job.department} placeholder="Engineering"
+                              onChange={(e) => setJobPositions(jobPositions.map(j => j.id === job.id ? {...j, department: e.target.value} : j))} />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Địa điểm</Label>
+                            <Input className="h-9" value={job.location} placeholder="Hà Nội / Remote"
+                              onChange={(e) => setJobPositions(jobPositions.map(j => j.id === job.id ? {...j, location: e.target.value} : j))} />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Loại hình</Label>
+                            <select className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm"
+                              value={job.type} onChange={(e) => setJobPositions(jobPositions.map(j => j.id === job.id ? {...j, type: e.target.value} : j))}>
+                              <option>Full-time</option>
+                              <option>Part-time</option>
+                              <option>Contract</option>
+                              <option>Internship</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Mức lương</Label>
+                            <Input className="h-9" value={job.salary} placeholder="15-25 triệu"
+                              onChange={(e) => setJobPositions(jobPositions.map(j => j.id === job.id ? {...j, salary: e.target.value} : j))} />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Mô tả công việc</Label>
+                          <textarea className="w-full h-20 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                            value={job.description} placeholder="Yêu cầu, quyền lợi..."
+                            onChange={(e) => setJobPositions(jobPositions.map(j => j.id === job.id ? {...j, description: e.target.value} : j))} />
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'Contact':
+        return (
+          <div className="space-y-6 border-t border-slate-100 pt-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <h3 className="font-medium">Thông tin liên hệ</h3>
+                <div className="space-y-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Địa chỉ</Label>
+                    <Input value={contactConfig.address} placeholder="123 Nguyễn Huệ, Q1, TP.HCM"
+                      onChange={(e) => setContactConfig({...contactConfig, address: e.target.value})} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Số điện thoại</Label>
+                      <Input value={contactConfig.phone} placeholder="1900 1234"
+                        onChange={(e) => setContactConfig({...contactConfig, phone: e.target.value})} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Email</Label>
+                      <Input value={contactConfig.email} placeholder="contact@example.com"
+                        onChange={(e) => setContactConfig({...contactConfig, email: e.target.value})} />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Giờ làm việc</Label>
+                    <Input value={contactConfig.workingHours} placeholder="T2-T6: 8:00-17:00"
+                      onChange={(e) => setContactConfig({...contactConfig, workingHours: e.target.value})} />
+                  </div>
+                </div>
+              </div>
+              
+              <div className="space-y-4">
+                <h3 className="font-medium">Bản đồ</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <input type="checkbox" id="show-map" checked={contactConfig.showMap}
+                      onChange={(e) => setContactConfig({...contactConfig, showMap: e.target.checked})}
+                      className="w-4 h-4 rounded border-slate-300 text-accent focus:ring-accent" />
+                    <label htmlFor="show-map" className="text-sm">Hiển thị bản đồ</label>
+                  </div>
+                  {contactConfig.showMap && (
+                    <div className="space-y-1">
+                      <Label className="text-xs">Google Maps Embed URL</Label>
+                      <textarea className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
+                        value={contactConfig.mapEmbed} placeholder="<iframe src='https://www.google.com/maps/embed?...'></iframe>"
+                        onChange={(e) => setContactConfig({...contactConfig, mapEmbed: e.target.value})} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            <div className="space-y-4">
+              <h3 className="font-medium">Mạng xã hội</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {['facebook', 'zalo', 'youtube', 'tiktok'].map(platform => (
+                  <div key={platform} className="space-y-1">
+                    <Label className="text-xs capitalize">{platform}</Label>
+                    <Input placeholder={`Link ${platform}`} className="h-9"
+                      value={contactConfig.socialLinks.find(s => s.platform === platform)?.url || ''}
+                      onChange={(e) => {
+                        const existing = contactConfig.socialLinks.find(s => s.platform === platform);
+                        if (existing) {
+                          setContactConfig({...contactConfig, socialLinks: contactConfig.socialLinks.map(s => s.platform === platform ? {...s, url: e.target.value} : s)});
+                        } else {
+                          setContactConfig({...contactConfig, socialLinks: [...contactConfig.socialLinks, { id: Date.now(), platform, url: e.target.value }]});
+                        }
+                      }} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'Footer':
+        return (
+          <div className="space-y-6 border-t border-slate-100 pt-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <h3 className="font-medium">Thông tin chung</h3>
+                <div className="space-y-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Logo Footer</Label>
+                    <div className="w-32 h-12 bg-slate-100 rounded-md border border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:bg-slate-50">
+                      <ImageIcon size={20} className="text-slate-400" />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Mô tả công ty</Label>
+                    <textarea className="w-full h-20 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      value={footerConfig.description} placeholder="Công ty TNHH ABC..."
+                      onChange={(e) => setFooterConfig({...footerConfig, description: e.target.value})} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Copyright</Label>
+                    <Input value={footerConfig.copyright} placeholder="© 2024 Company. All rights reserved."
+                      onChange={(e) => setFooterConfig({...footerConfig, copyright: e.target.value})} />
+                  </div>
+                </div>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-medium">Cột liên kết</h3>
+                  <Button type="button" variant="outline" size="sm" className="gap-1 h-7 text-xs" onClick={() => {
+                    setFooterConfig({...footerConfig, columns: [...footerConfig.columns, { id: Date.now(), title: '', links: [] }]});
+                  }}>
+                    <Plus size={12} /> Thêm cột
+                  </Button>
+                </div>
+                <div className="space-y-3">
+                  {footerConfig.columns.map((col, colIndex) => (
+                    <Card key={col.id} className="p-3">
+                      <div className="flex justify-between items-center mb-2">
+                        <Input className="h-8 w-40 font-medium" value={col.title} placeholder="Tiêu đề cột"
+                          onChange={(e) => setFooterConfig({...footerConfig, columns: footerConfig.columns.map(c => c.id === col.id ? {...c, title: e.target.value} : c)})} />
+                        <button type="button" onClick={() => setFooterConfig({...footerConfig, columns: footerConfig.columns.filter(c => c.id !== col.id)})}
+                          className="text-slate-400 hover:text-red-500 p-1">
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                      <div className="space-y-2 pl-2 border-l-2 border-slate-100">
+                        {col.links.map((link, linkIndex) => (
+                          <div key={linkIndex} className="flex gap-2">
+                            <Input className="h-7 text-xs flex-1" value={link.label} placeholder="Label"
+                              onChange={(e) => {
+                                const newLinks = [...col.links];
+                                newLinks[linkIndex] = {...link, label: e.target.value};
+                                setFooterConfig({...footerConfig, columns: footerConfig.columns.map(c => c.id === col.id ? {...c, links: newLinks} : c)});
+                              }} />
+                            <Input className="h-7 text-xs flex-1" value={link.url} placeholder="/url"
+                              onChange={(e) => {
+                                const newLinks = [...col.links];
+                                newLinks[linkIndex] = {...link, url: e.target.value};
+                                setFooterConfig({...footerConfig, columns: footerConfig.columns.map(c => c.id === col.id ? {...c, links: newLinks} : c)});
+                              }} />
+                            <button type="button" className="text-slate-300 hover:text-red-500"
+                              onClick={() => {
+                                const newLinks = col.links.filter((_, i) => i !== linkIndex);
+                                setFooterConfig({...footerConfig, columns: footerConfig.columns.map(c => c.id === col.id ? {...c, links: newLinks} : c)});
+                              }}>
+                              <XIcon size={14} />
+                            </button>
+                          </div>
+                        ))}
+                        <button type="button" className="text-xs text-accent hover:underline"
+                          onClick={() => {
+                            const newLinks = [...col.links, { label: '', url: '' }];
+                            setFooterConfig({...footerConfig, columns: footerConfig.columns.map(c => c.id === col.id ? {...c, links: newLinks} : c)});
+                          }}>
+                          + Thêm link
+                        </button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      default:
         return (
           <div className="space-y-4 border-t border-slate-100 pt-4">
             <h3 className="font-medium">Nội dung chi tiết</h3>
