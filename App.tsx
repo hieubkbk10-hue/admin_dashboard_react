@@ -4072,81 +4072,32 @@ const SettingsPage = () => {
           )}
 
           {activeTab === 'seo' && (
-            <>
-              <Card>
-                <CardHeader><CardTitle>Cài đặt SEO</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Meta Title mặc định</Label>
-                    <Input defaultValue="VietAdmin - Hệ thống bán hàng trực tuyến" />
-                    <p className="text-xs text-slate-500">Tối đa 60 ký tự</p>
+            <Card>
+              <CardHeader><CardTitle>Cài đặt SEO</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Meta Title mặc định</Label>
+                  <Input defaultValue="VietAdmin - Hệ thống bán hàng trực tuyến" />
+                  <p className="text-xs text-slate-500">Tối đa 60 ký tự</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Meta Description mặc định</Label>
+                  <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue="VietAdmin cung cấp giải pháp bán hàng online chuyên nghiệp với hàng ngàn sản phẩm chất lượng cao." />
+                  <p className="text-xs text-slate-500">Tối đa 160 ký tự</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Meta Keywords</Label>
+                  <Input defaultValue="bán hàng online, shop online, vietadmin" placeholder="từ khóa 1, từ khóa 2, ..." />
+                </div>
+                <div className="space-y-2">
+                  <Label>Hình ảnh OG mặc định</Label>
+                  <div className="flex gap-2">
+                    <Input defaultValue="/og-image.jpg" placeholder="URL hình ảnh" className="flex-1" />
+                    <Button variant="outline"><Upload size={14} /></Button>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Meta Description mặc định</Label>
-                    <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue="VietAdmin cung cấp giải pháp bán hàng online chuyên nghiệp với hàng ngàn sản phẩm chất lượng cao." />
-                    <p className="text-xs text-slate-500">Tối đa 160 ký tự</p>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Meta Keywords</Label>
-                    <Input defaultValue="bán hàng online, shop online, vietadmin" placeholder="từ khóa 1, từ khóa 2, ..." />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Hình ảnh OG mặc định</Label>
-                    <div className="flex gap-2">
-                      <Input defaultValue="/og-image.jpg" placeholder="URL hình ảnh" className="flex-1" />
-                      <Button variant="outline"><Upload size={14} /></Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader><CardTitle>Mã theo dõi & Analytics</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Google Analytics ID</Label>
-                    <Input defaultValue="G-XXXXXXXXXX" placeholder="G-XXXXXXXXXX hoặc UA-XXXXXXXX-X" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Google Tag Manager ID</Label>
-                    <Input defaultValue="" placeholder="GTM-XXXXXXX" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Facebook Pixel ID</Label>
-                    <Input defaultValue="" placeholder="XXXXXXXXXXXXXXXX" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Mã tùy chỉnh (Header)</Label>
-                    <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono text-xs" placeholder="<!-- Custom scripts -->" />
-                    <p className="text-xs text-slate-500">Chèn vào trước thẻ &lt;/head&gt;</p>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Mã tùy chỉnh (Footer)</Label>
-                    <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono text-xs" placeholder="<!-- Custom scripts -->" />
-                    <p className="text-xs text-slate-500">Chèn vào trước thẻ &lt;/body&gt;</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader><CardTitle>Robots & Sitemap</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>robots.txt</Label>
-                    <textarea className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono text-xs" defaultValue={`User-agent: *\nAllow: /\nSitemap: https://vietadmin.com/sitemap.xml`} />
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-                    <div>
-                      <p className="font-medium text-sm">Sitemap tự động</p>
-                      <p className="text-xs text-slate-500">Tự động tạo sitemap.xml cho trang web</p>
-                    </div>
-                    <div className="w-10 h-5 bg-green-500 rounded-full relative cursor-pointer">
-                      <div className="w-4 h-4 bg-white rounded-full absolute right-0.5 top-0.5 shadow"></div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
           <div className="flex justify-end">
