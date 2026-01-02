@@ -21,7 +21,7 @@ import {
   ArrowUp, ArrowDown, GripVertical, ChevronRight, CornerDownRight, ToggleLeft, ToggleRight, LayoutTemplate,
   Image as ImageIcon, HelpCircle, Phone, Briefcase, Star, Award, Grid, MousePointerClick, Users, Search,
   Layout as LayoutIcon, AlignCenter, AlignLeft, AlignRight, Maximize, SlidersHorizontal, ChevronDown as ChevronDownIcon,
-  Calendar, Hash, Mail, Monitor, Tablet, Smartphone, ChevronLeft
+  Calendar, Hash, Mail, Monitor, Tablet, Smartphone, ChevronLeft, Globe
 } from 'lucide-react';
 import { LexicalEditor } from './components/LexicalEditor';
 
@@ -2777,6 +2777,2584 @@ const HeroBannerPreview = ({
   );
 };
 
+// ============ STATS PREVIEW ============
+type StatsItem = { value: string; label: string };
+const StatsPreview = ({ 
+  items, 
+  brandColor 
+}: { 
+  items: StatsItem[]; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'horizontal' | 'cards' | 'icons'>('horizontal');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'horizontal' as const, label: 'Thanh ngang' },
+    { id: 'cards' as const, label: 'Cards' },
+    { id: 'icons' as const, label: 'Icon Grid' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Horizontal bar
+  const renderHorizontalStyle = () => (
+    <div className={cn(
+      "py-8 px-4",
+      device === 'mobile' ? 'py-6' : ''
+    )} style={{ backgroundColor: brandColor }}>
+      <div className={cn(
+        "flex items-center justify-center gap-8",
+        device === 'mobile' ? 'flex-col gap-6' : device === 'tablet' ? 'gap-6' : 'gap-12'
+      )}>
+        {items.slice(0, device === 'mobile' ? 2 : 4).map((item, idx) => (
+          <div key={idx} className="text-center text-white">
+            <div className={cn(
+              "font-bold",
+              device === 'mobile' ? 'text-2xl' : 'text-3xl'
+            )}>
+              {item.value || '0'}
+            </div>
+            <div className={cn(
+              "opacity-80",
+              device === 'mobile' ? 'text-xs' : 'text-sm'
+            )}>
+              {item.label || 'Label'}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: Cards
+  const renderCardsStyle = () => (
+    <div className={cn(
+      "p-6",
+      device === 'mobile' ? 'p-4' : ''
+    )} style={{ backgroundColor: `${brandColor}08` }}>
+      <div className={cn(
+        "grid gap-4",
+        device === 'mobile' ? 'grid-cols-2' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-4'
+      )}>
+        {items.slice(0, 4).map((item, idx) => (
+          <div key={idx} className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 text-center">
+            <div className={cn(
+              "font-bold mb-1",
+              device === 'mobile' ? 'text-xl' : 'text-2xl'
+            )} style={{ color: brandColor }}>
+              {item.value || '0'}
+            </div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {item.label || 'Label'}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Icon Grid with circles
+  const renderIconsStyle = () => (
+    <div className={cn(
+      "p-8",
+      device === 'mobile' ? 'p-4' : ''
+    )}>
+      <div className={cn(
+        "grid gap-6",
+        device === 'mobile' ? 'grid-cols-2 gap-4' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-4'
+      )}>
+        {items.slice(0, 4).map((item, idx) => (
+          <div key={idx} className="flex flex-col items-center text-center">
+            <div className={cn(
+              "rounded-full flex items-center justify-center mb-3 font-bold text-white",
+              device === 'mobile' ? 'w-14 h-14 text-lg' : 'w-20 h-20 text-2xl'
+            )} style={{ backgroundColor: brandColor }}>
+              {item.value || '0'}
+            </div>
+            <div className={cn(
+              "text-slate-600 dark:text-slate-300",
+              device === 'mobile' ? 'text-xs' : 'text-sm'
+            )}>
+              {item.label || 'Label'}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Stats
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            {/* Style Tabs */}
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            {/* Device Switcher */}
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            {/* Browser Frame */}
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">
+                  yoursite.com
+                </div>
+              </div>
+            </div>
+
+            {/* Stats Content */}
+            {previewStyle === 'horizontal' && renderHorizontalStyle()}
+            {previewStyle === 'cards' && renderCardsStyle()}
+            {previewStyle === 'icons' && renderIconsStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
+          </span>
+          <span>{items.filter(i => i.value || i.label).length} số liệu</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ FAQ PREVIEW ============
+type FaqItem = { id: number; question: string; answer: string };
+const FaqPreview = ({ 
+  items, 
+  brandColor 
+}: { 
+  items: FaqItem[]; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'accordion' | 'cards' | 'two-column'>('accordion');
+  const [openIndex, setOpenIndex] = useState(0);
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'accordion' as const, label: 'Accordion' },
+    { id: 'cards' as const, label: 'Cards' },
+    { id: 'two-column' as const, label: '2 Cột' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Accordion
+  const renderAccordionStyle = () => (
+    <div className={cn("p-6", device === 'mobile' ? 'p-4' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        Câu hỏi thường gặp
+      </h3>
+      <div className="space-y-2 max-w-2xl mx-auto">
+        {items.map((item, idx) => (
+          <div key={item.id} className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setOpenIndex(openIndex === idx ? -1 : idx)}
+              className={cn(
+                "w-full px-4 py-3 flex items-center justify-between text-left font-medium transition-colors",
+                openIndex === idx ? "bg-slate-50 dark:bg-slate-800" : "hover:bg-slate-50 dark:hover:bg-slate-800",
+                device === 'mobile' ? 'text-sm' : ''
+              )}
+            >
+              <span>{item.question || `Câu hỏi ${idx + 1}`}</span>
+              <ChevronRight size={16} className={cn("transition-transform", openIndex === idx && "rotate-90")} style={{ color: brandColor }} />
+            </button>
+            {openIndex === idx && (
+              <div className={cn("px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-700", device === 'mobile' ? 'text-sm' : 'text-sm')}>
+                {item.answer || 'Câu trả lời...'}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: Cards
+  const renderCardsStyle = () => (
+    <div className={cn("p-6", device === 'mobile' ? 'p-4' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        Câu hỏi thường gặp
+      </h3>
+      <div className={cn(
+        "grid gap-4",
+        device === 'mobile' ? 'grid-cols-1' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-2'
+      )}>
+        {items.slice(0, 4).map((item, idx) => (
+          <div key={item.id} className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white text-sm font-bold" style={{ backgroundColor: brandColor }}>
+                ?
+              </div>
+              <div>
+                <h4 className={cn("font-medium mb-2", device === 'mobile' ? 'text-sm' : '')}>
+                  {item.question || `Câu hỏi ${idx + 1}`}
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                  {item.answer || 'Câu trả lời...'}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Two Column
+  const renderTwoColumnStyle = () => (
+    <div className={cn("p-6", device === 'mobile' ? 'p-4' : '')}>
+      <div className={cn(
+        "grid gap-8",
+        device === 'mobile' ? 'grid-cols-1' : 'grid-cols-2'
+      )}>
+        <div>
+          <h3 className={cn("font-bold mb-4", device === 'mobile' ? 'text-lg' : 'text-xl')} style={{ color: brandColor }}>
+            Câu hỏi thường gặp
+          </h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+            Tìm câu trả lời cho các thắc mắc phổ biến của bạn
+          </p>
+          <button className="px-4 py-2 rounded-lg text-sm text-white" style={{ backgroundColor: brandColor }}>
+            Liên hệ hỗ trợ
+          </button>
+        </div>
+        <div className="space-y-4">
+          {items.slice(0, 3).map((item, idx) => (
+            <div key={item.id} className="border-b border-slate-200 dark:border-slate-700 pb-4">
+              <h4 className={cn("font-medium mb-1", device === 'mobile' ? 'text-sm' : '')}>
+                {item.question || `Câu hỏi ${idx + 1}`}
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {item.answer || 'Câu trả lời...'}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview FAQ
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/faq</div>
+              </div>
+            </div>
+
+            {previewStyle === 'accordion' && renderAccordionStyle()}
+            {previewStyle === 'cards' && renderCardsStyle()}
+            {previewStyle === 'two-column' && renderTwoColumnStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
+          </span>
+          <span>{items.length} câu hỏi</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ GALLERY PREVIEW (Partners, TrustBadges, Gallery) ============
+type GalleryItem = { id: number; url: string; link: string };
+const GalleryPreview = ({ 
+  items, 
+  brandColor,
+  componentType
+}: { 
+  items: GalleryItem[]; 
+  brandColor: string;
+  componentType: 'Partners' | 'Gallery' | 'TrustBadges';
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'slider' | 'grid' | 'marquee'>('slider');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'slider' as const, label: 'Slider' },
+    { id: 'grid' as const, label: 'Grid' },
+    { id: 'marquee' as const, label: 'Marquee' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  const titles = {
+    Partners: 'Đối tác tin cậy',
+    Gallery: 'Thư viện ảnh',
+    TrustBadges: 'Chứng nhận & Giải thưởng'
+  };
+
+  // Style 1: Slider
+  const renderSliderStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        {titles[componentType]}
+      </h3>
+      <div className="relative">
+        <div className={cn(
+          "flex gap-4 overflow-hidden",
+          device === 'mobile' ? 'gap-3' : ''
+        )}>
+          {items.slice(0, device === 'mobile' ? 3 : device === 'tablet' ? 4 : 6).map((item, idx) => (
+            <div key={item.id} className={cn(
+              "flex-shrink-0 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center",
+              componentType === 'Gallery' ? 'aspect-square' : 'aspect-[3/1]',
+              device === 'mobile' ? 'w-24 h-16' : 'w-32 h-20'
+            )}>
+              {item.url ? (
+                <img src={item.url} alt="" className="w-full h-full object-cover rounded-lg" />
+              ) : (
+                <ImageIcon size={24} className="text-slate-300" />
+              )}
+            </div>
+          ))}
+        </div>
+        <button className="absolute left-0 top-1/2 -translate-y-1/2 w-8 h-8 bg-white shadow rounded-full flex items-center justify-center">
+          <ChevronLeft size={16} />
+        </button>
+        <button className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-8 bg-white shadow rounded-full flex items-center justify-center">
+          <ChevronRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+
+  // Style 2: Grid
+  const renderGridStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        {titles[componentType]}
+      </h3>
+      <div className={cn(
+        "grid gap-4",
+        device === 'mobile' ? 'grid-cols-3 gap-2' : device === 'tablet' ? 'grid-cols-4' : 'grid-cols-6'
+      )}>
+        {items.slice(0, device === 'mobile' ? 6 : 6).map((item) => (
+          <div key={item.id} className={cn(
+            "bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center p-2 group hover:border-slate-300 transition-colors",
+            componentType === 'Gallery' ? 'aspect-square' : 'aspect-[3/2]'
+          )}>
+            {item.url ? (
+              <img src={item.url} alt="" className="w-full h-full object-cover rounded" />
+            ) : (
+              <ImageIcon size={20} className="text-slate-300" />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Marquee (infinite scroll effect)
+  const renderMarqueeStyle = () => (
+    <div className={cn("py-8 overflow-hidden", device === 'mobile' ? 'py-6' : '')} style={{ backgroundColor: `${brandColor}05` }}>
+      <h3 className={cn("font-bold text-center mb-6 px-4", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        {titles[componentType]}
+      </h3>
+      <div className="relative">
+        <div className="flex gap-8 animate-pulse">
+          {[...items, ...items].slice(0, 12).map((item, idx) => (
+            <div key={`${item.id}-${idx}`} className={cn(
+              "flex-shrink-0 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-70",
+              device === 'mobile' ? 'w-20 h-12' : 'w-28 h-16'
+            )}>
+              {item.url ? (
+                <img src={item.url} alt="" className="w-full h-full object-cover rounded-lg grayscale hover:grayscale-0 transition-all" />
+              ) : (
+                <ImageIcon size={20} className="text-slate-300" />
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white dark:from-slate-900 to-transparent"></div>
+        <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white dark:from-slate-900 to-transparent"></div>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview {componentType}
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com</div>
+              </div>
+            </div>
+
+            {previewStyle === 'slider' && renderSliderStyle()}
+            {previewStyle === 'grid' && renderGridStyle()}
+            {previewStyle === 'marquee' && renderMarqueeStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
+          </span>
+          <span>{items.length} ảnh</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ TESTIMONIALS PREVIEW ============
+type TestimonialItem = { id: number; name: string; role: string; content: string; avatar: string; rating: number };
+const TestimonialsPreview = ({ 
+  items, 
+  brandColor 
+}: { 
+  items: TestimonialItem[]; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'cards' | 'slider' | 'masonry'>('cards');
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'cards' as const, label: 'Cards' },
+    { id: 'slider' as const, label: 'Slider' },
+    { id: 'masonry' as const, label: 'Masonry' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  const renderStars = (rating: number) => (
+    <div className="flex gap-0.5">
+      {[1,2,3,4,5].map(star => (
+        <Star key={star} size={12} className={star <= rating ? "text-yellow-400 fill-yellow-400" : "text-slate-300"} />
+      ))}
+    </div>
+  );
+
+  // Style 1: Cards Grid
+  const renderCardsStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        Khách hàng nói gì về chúng tôi
+      </h3>
+      <div className={cn(
+        "grid gap-4",
+        device === 'mobile' ? 'grid-cols-1' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-3'
+      )}>
+        {items.slice(0, device === 'mobile' ? 2 : 3).map((item) => (
+          <div key={item.id} className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700">
+            {renderStars(item.rating)}
+            <p className={cn("my-3 text-slate-600 dark:text-slate-300 line-clamp-3", device === 'mobile' ? 'text-sm' : 'text-sm')}>
+              "{item.content || 'Nội dung đánh giá...'}"
+            </p>
+            <div className="flex items-center gap-3 pt-3 border-t border-slate-100 dark:border-slate-700">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold" style={{ backgroundColor: brandColor }}>
+                {(item.name || 'U')[0]}
+              </div>
+              <div>
+                <div className="font-medium text-sm">{item.name || 'Tên khách hàng'}</div>
+                <div className="text-xs text-slate-500">{item.role || 'Chức vụ'}</div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: Slider
+  const renderSliderStyle = () => {
+    const current = items[currentSlide] || items[0];
+    return (
+      <div className={cn("py-12 px-4", device === 'mobile' ? 'py-8' : '')} style={{ backgroundColor: `${brandColor}05` }}>
+        <div className="max-w-2xl mx-auto text-center">
+          <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-xl font-bold" style={{ backgroundColor: brandColor }}>
+            {(current?.name || 'U')[0]}
+          </div>
+          {renderStars(current?.rating || 5)}
+          <p className={cn("my-4 text-slate-600 dark:text-slate-300 italic", device === 'mobile' ? 'text-base' : 'text-lg')}>
+            "{current?.content || 'Nội dung đánh giá...'}"
+          </p>
+          <div className="font-medium">{current?.name || 'Tên khách hàng'}</div>
+          <div className="text-sm text-slate-500">{current?.role || 'Chức vụ'}</div>
+          
+          {items.length > 1 && (
+            <div className="flex justify-center gap-2 mt-6">
+              {items.map((_, idx) => (
+                <button key={idx} type="button" onClick={() => setCurrentSlide(idx)}
+                  className={cn("w-2 h-2 rounded-full transition-all", idx === currentSlide ? "w-6" : "bg-slate-300")}
+                  style={idx === currentSlide ? { backgroundColor: brandColor } : {}} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Style 3: Masonry
+  const renderMasonryStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        Khách hàng nói gì về chúng tôi
+      </h3>
+      <div className={cn(
+        "columns-1 gap-4",
+        device === 'tablet' && 'columns-2',
+        device === 'desktop' && 'columns-3'
+      )}>
+        {items.slice(0, 4).map((item, idx) => (
+          <div key={item.id} className={cn(
+            "break-inside-avoid mb-4 bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700",
+            idx % 2 === 0 ? '' : 'pt-6'
+          )}>
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: brandColor }}>
+                {(item.name || 'U')[0]}
+              </div>
+              <div>
+                <div className="font-medium text-sm">{item.name || 'Tên'}</div>
+                <div className="text-xs text-slate-500">{item.role || 'Chức vụ'}</div>
+              </div>
+            </div>
+            {renderStars(item.rating)}
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              "{item.content || 'Nội dung...'}"
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Testimonials
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com</div>
+              </div>
+            </div>
+
+            {previewStyle === 'cards' && renderCardsStyle()}
+            {previewStyle === 'slider' && renderSliderStyle()}
+            {previewStyle === 'masonry' && renderMasonryStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
+          </span>
+          <span>{items.length} đánh giá</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ PRICING PREVIEW ============
+type PricingPlan = { id: number; name: string; price: string; period: string; features: string[]; isPopular: boolean; buttonText: string; buttonLink: string };
+const PricingPreview = ({ 
+  plans, 
+  brandColor 
+}: { 
+  plans: PricingPlan[]; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'cards' | 'horizontal' | 'minimal'>('cards');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'cards' as const, label: 'Cards' },
+    { id: 'horizontal' as const, label: 'Ngang' },
+    { id: 'minimal' as const, label: 'Minimal' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Cards
+  const renderCardsStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-2", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        Bảng giá dịch vụ
+      </h3>
+      <p className="text-center text-sm text-slate-500 mb-6">Chọn gói phù hợp với nhu cầu của bạn</p>
+      <div className={cn(
+        "grid gap-4",
+        device === 'mobile' ? 'grid-cols-1' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-3'
+      )}>
+        {plans.slice(0, 3).map((plan) => (
+          <div key={plan.id} className={cn(
+            "bg-white dark:bg-slate-800 rounded-xl p-5 border-2 relative",
+            plan.isPopular ? "border-accent shadow-lg scale-105" : "border-slate-200 dark:border-slate-700"
+          )} style={plan.isPopular ? { borderColor: brandColor } : {}}>
+            {plan.isPopular && (
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-medium text-white" style={{ backgroundColor: brandColor }}>
+                Phổ biến
+              </div>
+            )}
+            <h4 className="font-semibold text-center">{plan.name || 'Tên gói'}</h4>
+            <div className="text-center my-4">
+              <span className={cn("font-bold", device === 'mobile' ? 'text-2xl' : 'text-3xl')} style={{ color: brandColor }}>
+                {plan.price || '0'}đ
+              </span>
+              <span className="text-sm text-slate-500">{plan.period}</span>
+            </div>
+            <ul className="space-y-2 mb-4">
+              {(plan.features.length > 0 ? plan.features : ['Tính năng 1', 'Tính năng 2']).slice(0, 4).map((f, idx) => (
+                <li key={idx} className="flex items-center gap-2 text-sm">
+                  <Check size={14} style={{ color: brandColor }} />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <button className={cn(
+              "w-full py-2 rounded-lg font-medium text-sm",
+              plan.isPopular ? "text-white" : "border"
+            )} style={plan.isPopular ? { backgroundColor: brandColor } : { borderColor: brandColor, color: brandColor }}>
+              {plan.buttonText || 'Chọn gói'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: Horizontal
+  const renderHorizontalStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        Bảng giá dịch vụ
+      </h3>
+      <div className="space-y-3">
+        {plans.slice(0, 3).map((plan) => (
+          <div key={plan.id} className={cn(
+            "bg-white dark:bg-slate-800 rounded-xl p-4 border flex items-center justify-between",
+            device === 'mobile' ? 'flex-col gap-3 text-center' : '',
+            plan.isPopular ? "border-accent" : "border-slate-200 dark:border-slate-700"
+          )} style={plan.isPopular ? { borderColor: brandColor } : {}}>
+            <div className={cn(device === 'mobile' ? '' : 'flex items-center gap-4')}>
+              <h4 className="font-semibold">{plan.name || 'Tên gói'}</h4>
+              {plan.isPopular && (
+                <span className="px-2 py-0.5 rounded-full text-xs font-medium text-white" style={{ backgroundColor: brandColor }}>
+                  Hot
+                </span>
+              )}
+            </div>
+            <div className="text-sm text-slate-500">
+              {(plan.features.length > 0 ? plan.features : ['Tính năng']).slice(0, 2).join(' • ')}
+            </div>
+            <div className="flex items-center gap-4">
+              <span className="font-bold text-lg" style={{ color: brandColor }}>
+                {plan.price || '0'}đ<span className="text-sm font-normal text-slate-500">{plan.period}</span>
+              </span>
+              <button className="px-4 py-1.5 rounded-lg text-sm text-white" style={{ backgroundColor: brandColor }}>
+                {plan.buttonText || 'Chọn'}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Minimal
+  const renderMinimalStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')} style={{ backgroundColor: `${brandColor}05` }}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        Bảng giá dịch vụ
+      </h3>
+      <div className={cn(
+        "grid gap-6",
+        device === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'
+      )}>
+        {plans.slice(0, 3).map((plan) => (
+          <div key={plan.id} className="text-center">
+            <h4 className="font-semibold mb-2">{plan.name || 'Tên gói'}</h4>
+            <div className={cn("font-bold mb-4", device === 'mobile' ? 'text-3xl' : 'text-4xl')} style={{ color: brandColor }}>
+              {plan.price || '0'}
+              <span className="text-sm font-normal text-slate-500">{plan.period}</span>
+            </div>
+            <ul className="space-y-1 mb-4 text-sm text-slate-600">
+              {(plan.features.length > 0 ? plan.features : ['Tính năng']).slice(0, 3).map((f, idx) => (
+                <li key={idx}>{f}</li>
+              ))}
+            </ul>
+            <button className="px-6 py-2 rounded-full text-sm border-2 font-medium" style={{ borderColor: brandColor, color: brandColor }}>
+              {plan.buttonText || 'Chọn gói'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Pricing
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/pricing</div>
+              </div>
+            </div>
+
+            {previewStyle === 'cards' && renderCardsStyle()}
+            {previewStyle === 'horizontal' && renderHorizontalStyle()}
+            {previewStyle === 'minimal' && renderMinimalStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
+          </span>
+          <span>{plans.length} gói</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ SERVICES/BENEFITS PREVIEW ============
+type ServiceItem = { id: number; icon: string; title: string; description: string };
+const ServicesPreview = ({ 
+  items, 
+  brandColor,
+  componentType
+}: { 
+  items: ServiceItem[]; 
+  brandColor: string;
+  componentType: 'Services' | 'Benefits';
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'grid' | 'list' | 'icons'>('grid');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'grid' as const, label: 'Grid' },
+    { id: 'list' as const, label: 'List' },
+    { id: 'icons' as const, label: 'Icon Center' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  const titles = {
+    Services: 'Dịch vụ của chúng tôi',
+    Benefits: 'Tại sao chọn chúng tôi'
+  };
+
+  // Style 1: Grid
+  const renderGridStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        {titles[componentType]}
+      </h3>
+      <div className={cn(
+        "grid gap-4",
+        device === 'mobile' ? 'grid-cols-1' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-3'
+      )}>
+        {items.slice(0, device === 'mobile' ? 3 : 6).map((item) => (
+          <div key={item.id} className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-100 dark:border-slate-700 hover:shadow-md transition-shadow">
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: `${brandColor}15` }}>
+              <Star size={24} style={{ color: brandColor }} />
+            </div>
+            <h4 className="font-semibold mb-2">{item.title || 'Tiêu đề'}</h4>
+            <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2">
+              {item.description || 'Mô tả dịch vụ...'}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: List
+  const renderListStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        {titles[componentType]}
+      </h3>
+      <div className="max-w-2xl mx-auto space-y-4">
+        {items.slice(0, 4).map((item, idx) => (
+          <div key={item.id} className="flex gap-4 items-start p-4 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-white font-bold" style={{ backgroundColor: brandColor }}>
+              {idx + 1}
+            </div>
+            <div>
+              <h4 className="font-semibold mb-1">{item.title || 'Tiêu đề'}</h4>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {item.description || 'Mô tả...'}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Icon Center
+  const renderIconsStyle = () => (
+    <div className={cn("py-10 px-4", device === 'mobile' ? 'py-6' : '')} style={{ backgroundColor: `${brandColor}05` }}>
+      <h3 className={cn("font-bold text-center mb-8", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        {titles[componentType]}
+      </h3>
+      <div className={cn(
+        "grid gap-8",
+        device === 'mobile' ? 'grid-cols-2 gap-4' : device === 'tablet' ? 'grid-cols-3' : 'grid-cols-4'
+      )}>
+        {items.slice(0, device === 'mobile' ? 4 : 4).map((item) => (
+          <div key={item.id} className="text-center">
+            <div className={cn(
+              "rounded-full flex items-center justify-center mx-auto mb-3",
+              device === 'mobile' ? 'w-12 h-12' : 'w-16 h-16'
+            )} style={{ backgroundColor: brandColor }}>
+              <Star size={device === 'mobile' ? 20 : 28} className="text-white" />
+            </div>
+            <h4 className={cn("font-semibold mb-1", device === 'mobile' ? 'text-sm' : '')}>
+              {item.title || 'Tiêu đề'}
+            </h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+              {item.description || 'Mô tả...'}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview {componentType}
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com</div>
+              </div>
+            </div>
+
+            {previewStyle === 'grid' && renderGridStyle()}
+            {previewStyle === 'list' && renderListStyle()}
+            {previewStyle === 'icons' && renderIconsStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
+          </span>
+          <span>{items.length} mục</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ ABOUT PREVIEW ============
+type AboutConfig = {
+  layout: string;
+  subHeading: string;
+  heading: string;
+  description: string;
+  image: string;
+  stats: Array<{ id: number; value: string; label: string }>;
+  buttonText: string;
+  buttonLink: string;
+};
+const AboutPreview = ({ 
+  config, 
+  brandColor 
+}: { 
+  config: AboutConfig; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'split' | 'center' | 'overlay'>('split');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'split' as const, label: 'Split' },
+    { id: 'center' as const, label: 'Center' },
+    { id: 'overlay' as const, label: 'Overlay' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Split
+  const renderSplitStyle = () => (
+    <div className={cn(
+      "flex gap-8",
+      device === 'mobile' ? 'flex-col p-4' : 'p-8'
+    )}>
+      <div className={cn("flex-1", device === 'mobile' ? 'order-2' : '')}>
+        {config.subHeading && (
+          <p className="text-sm font-medium mb-2" style={{ color: brandColor }}>
+            {config.subHeading}
+          </p>
+        )}
+        <h2 className={cn("font-bold mb-4", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
+          {config.heading || 'Về chúng tôi'}
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 line-clamp-4">
+          {config.description || 'Mô tả về công ty...'}
+        </p>
+        {config.stats.length > 0 && (
+          <div className={cn("flex gap-6 mb-4", device === 'mobile' ? 'gap-4' : '')}>
+            {config.stats.slice(0, 3).map((stat) => (
+              <div key={stat.id}>
+                <div className="font-bold text-xl" style={{ color: brandColor }}>{stat.value}</div>
+                <div className="text-xs text-slate-500">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {config.buttonText && (
+          <button className="px-5 py-2 rounded-lg text-white text-sm" style={{ backgroundColor: brandColor }}>
+            {config.buttonText}
+          </button>
+        )}
+      </div>
+      <div className={cn("flex-1", device === 'mobile' ? 'order-1' : '')}>
+        <div className="aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
+          {config.image ? (
+            <img src={config.image} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <ImageIcon size={32} className="text-slate-300" />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  // Style 2: Center
+  const renderCenterStyle = () => (
+    <div className={cn("text-center py-12 px-4", device === 'mobile' ? 'py-8' : '')}>
+      {config.subHeading && (
+        <p className="text-sm font-medium mb-2" style={{ color: brandColor }}>
+          {config.subHeading}
+        </p>
+      )}
+      <h2 className={cn("font-bold mb-4", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
+        {config.heading || 'Về chúng tôi'}
+      </h2>
+      <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 max-w-2xl mx-auto">
+        {config.description || 'Mô tả về công ty...'}
+      </p>
+      {config.stats.length > 0 && (
+        <div className={cn("flex justify-center gap-8 mb-6", device === 'mobile' ? 'gap-4 flex-wrap' : '')}>
+          {config.stats.slice(0, 4).map((stat) => (
+            <div key={stat.id} className="text-center">
+              <div className={cn("font-bold", device === 'mobile' ? 'text-2xl' : 'text-3xl')} style={{ color: brandColor }}>
+                {stat.value}
+              </div>
+              <div className="text-xs text-slate-500">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {config.buttonText && (
+        <button className="px-6 py-2.5 rounded-lg text-white" style={{ backgroundColor: brandColor }}>
+          {config.buttonText}
+        </button>
+      )}
+    </div>
+  );
+
+  // Style 3: Overlay
+  const renderOverlayStyle = () => (
+    <div className="relative">
+      <div className={cn("aspect-[21/9]", device === 'mobile' ? 'aspect-[4/3]' : '')}>
+        {config.image ? (
+          <img src={config.image} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full" style={{ backgroundColor: `${brandColor}20` }}></div>
+        )}
+        <div className="absolute inset-0 bg-black/50"></div>
+      </div>
+      <div className={cn(
+        "absolute inset-0 flex flex-col justify-center text-white",
+        device === 'mobile' ? 'p-4 text-center' : 'p-12'
+      )}>
+        {config.subHeading && (
+          <p className="text-sm font-medium mb-2 opacity-80">{config.subHeading}</p>
+        )}
+        <h2 className={cn("font-bold mb-4", device === 'mobile' ? 'text-xl' : 'text-3xl')}>
+          {config.heading || 'Về chúng tôi'}
+        </h2>
+        <p className={cn("text-sm opacity-80 mb-4", device === 'mobile' ? '' : 'max-w-lg')}>
+          {config.description || 'Mô tả...'}
+        </p>
+        {config.buttonText && (
+          <div className={device === 'mobile' ? '' : ''}>
+            <button className="px-5 py-2 rounded-lg text-white border border-white/30 hover:bg-white/10 transition-colors text-sm">
+              {config.buttonText}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview About
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/about</div>
+              </div>
+            </div>
+
+            {previewStyle === 'split' && renderSplitStyle()}
+            {previewStyle === 'center' && renderCenterStyle()}
+            {previewStyle === 'overlay' && renderOverlayStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+          {' • '}
+          {device === 'desktop' && '1920px'}
+          {device === 'tablet' && '768px'}
+          {device === 'mobile' && '375px'}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ CTA PREVIEW ============
+const CtaPreview = ({ brandColor }: { brandColor: string }) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'banner' | 'split' | 'minimal'>('banner');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'banner' as const, label: 'Banner' },
+    { id: 'split' as const, label: 'Split' },
+    { id: 'minimal' as const, label: 'Minimal' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Banner
+  const renderBannerStyle = () => (
+    <div className={cn("py-12 px-4 text-center text-white", device === 'mobile' ? 'py-8' : '')} style={{ backgroundColor: brandColor }}>
+      <h2 className={cn("font-bold mb-3", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
+        Sẵn sàng bắt đầu?
+      </h2>
+      <p className={cn("opacity-90 mb-6", device === 'mobile' ? 'text-sm' : '')}>
+        Đăng ký ngay hôm nay để nhận ưu đãi đặc biệt
+      </p>
+      <div className={cn("flex gap-3 justify-center", device === 'mobile' ? 'flex-col items-center' : '')}>
+        <button className="px-6 py-2.5 bg-white rounded-lg font-medium" style={{ color: brandColor }}>
+          Đăng ký ngay
+        </button>
+        <button className="px-6 py-2.5 border border-white/30 rounded-lg">
+          Tìm hiểu thêm
+        </button>
+      </div>
+    </div>
+  );
+
+  // Style 2: Split
+  const renderSplitStyle = () => (
+    <div className={cn("flex items-center", device === 'mobile' ? 'flex-col p-4 text-center' : 'p-8')} style={{ backgroundColor: `${brandColor}08` }}>
+      <div className="flex-1">
+        <h2 className={cn("font-bold mb-2", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
+          Sẵn sàng bắt đầu?
+        </h2>
+        <p className="text-slate-600 dark:text-slate-400 text-sm">
+          Đăng ký ngay hôm nay để nhận ưu đãi đặc biệt
+        </p>
+      </div>
+      <div className={cn("flex gap-3", device === 'mobile' ? 'mt-4' : '')}>
+        <button className="px-5 py-2 rounded-lg text-white" style={{ backgroundColor: brandColor }}>
+          Đăng ký
+        </button>
+        <button className="px-5 py-2 rounded-lg border" style={{ borderColor: brandColor, color: brandColor }}>
+          Liên hệ
+        </button>
+      </div>
+    </div>
+  );
+
+  // Style 3: Minimal
+  const renderMinimalStyle = () => (
+    <div className={cn("py-8 px-4 text-center", device === 'mobile' ? 'py-6' : '')}>
+      <p className="text-slate-500 dark:text-slate-400 text-sm mb-2">Bạn cần hỗ trợ?</p>
+      <h2 className={cn("font-bold mb-4", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+        Liên hệ với chúng tôi ngay
+      </h2>
+      <button className="px-8 py-3 rounded-full text-white font-medium" style={{ backgroundColor: brandColor }}>
+        Liên hệ ngay →
+      </button>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview CTA
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com</div>
+              </div>
+            </div>
+
+            {previewStyle === 'banner' && renderBannerStyle()}
+            {previewStyle === 'split' && renderSplitStyle()}
+            {previewStyle === 'minimal' && renderMinimalStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+          {' • '}
+          {device === 'desktop' && '1920px'}
+          {device === 'tablet' && '768px'}
+          {device === 'mobile' && '375px'}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ CONTACT PREVIEW ============
+type ContactConfig = {
+  showMap: boolean;
+  mapEmbed: string;
+  address: string;
+  phone: string;
+  email: string;
+  workingHours: string;
+  formFields: string[];
+  socialLinks: Array<{ id: number; platform: string; url: string }>;
+};
+const ContactPreview = ({ 
+  config, 
+  brandColor 
+}: { 
+  config: ContactConfig; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'split' | 'cards' | 'minimal'>('split');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'split' as const, label: 'Split' },
+    { id: 'cards' as const, label: 'Cards' },
+    { id: 'minimal' as const, label: 'Minimal' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Split
+  const renderSplitStyle = () => (
+    <div className={cn("flex gap-8", device === 'mobile' ? 'flex-col p-4' : 'p-8')}>
+      <div className="flex-1">
+        <h2 className={cn("font-bold mb-4", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Liên hệ với chúng tôi</h2>
+        <div className="space-y-3 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+              <MapPin size={14} style={{ color: brandColor }} />
+            </div>
+            <span className="text-sm">{config.address || 'Địa chỉ'}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+              <Phone size={14} style={{ color: brandColor }} />
+            </div>
+            <span className="text-sm">{config.phone || 'Số điện thoại'}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+              <Mail size={14} style={{ color: brandColor }} />
+            </div>
+            <span className="text-sm">{config.email || 'Email'}</span>
+          </div>
+        </div>
+      </div>
+      <div className="flex-1">
+        <div className="space-y-3">
+          <input className="w-full px-4 py-2 border rounded-lg text-sm" placeholder="Họ và tên" />
+          <input className="w-full px-4 py-2 border rounded-lg text-sm" placeholder="Email" />
+          <textarea className="w-full px-4 py-2 border rounded-lg text-sm h-20" placeholder="Nội dung"></textarea>
+          <button className="w-full py-2 rounded-lg text-white" style={{ backgroundColor: brandColor }}>Gửi tin nhắn</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Style 2: Cards
+  const renderCardsStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Liên hệ</h2>
+      <div className={cn("grid gap-4 mb-6", device === 'mobile' ? 'grid-cols-1' : 'grid-cols-3')}>
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-4 text-center border">
+          <div className="w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+            <MapPin size={20} style={{ color: brandColor }} />
+          </div>
+          <h4 className="font-medium mb-1">Địa chỉ</h4>
+          <p className="text-xs text-slate-500">{config.address || 'Địa chỉ'}</p>
+        </div>
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-4 text-center border">
+          <div className="w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+            <Phone size={20} style={{ color: brandColor }} />
+          </div>
+          <h4 className="font-medium mb-1">Điện thoại</h4>
+          <p className="text-xs text-slate-500">{config.phone || 'Số điện thoại'}</p>
+        </div>
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-4 text-center border">
+          <div className="w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+            <Mail size={20} style={{ color: brandColor }} />
+          </div>
+          <h4 className="font-medium mb-1">Email</h4>
+          <p className="text-xs text-slate-500">{config.email || 'Email'}</p>
+        </div>
+      </div>
+      {config.showMap && (
+        <div className="aspect-video bg-slate-100 rounded-xl flex items-center justify-center">
+          <MapPin size={32} className="text-slate-300" />
+        </div>
+      )}
+    </div>
+  );
+
+  // Style 3: Minimal
+  const renderMinimalStyle = () => (
+    <div className={cn("py-12 px-4 text-center", device === 'mobile' ? 'py-8' : '')} style={{ backgroundColor: `${brandColor}05` }}>
+      <h2 className={cn("font-bold mb-2", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Liên hệ ngay</h2>
+      <p className="text-slate-500 mb-6 text-sm">Chúng tôi luôn sẵn sàng hỗ trợ bạn</p>
+      <div className={cn("flex gap-6 justify-center", device === 'mobile' ? 'flex-col items-center gap-3' : '')}>
+        <a href="#" className="flex items-center gap-2 text-sm" style={{ color: brandColor }}>
+          <Phone size={16} /> {config.phone || '1900 1234'}
+        </a>
+        <a href="#" className="flex items-center gap-2 text-sm" style={{ color: brandColor }}>
+          <Mail size={16} /> {config.email || 'email@example.com'}
+        </a>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Contact
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/contact</div>
+              </div>
+            </div>
+
+            {previewStyle === 'split' && renderSplitStyle()}
+            {previewStyle === 'cards' && renderCardsStyle()}
+            {previewStyle === 'minimal' && renderMinimalStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+          {' • '}
+          {device === 'desktop' && '1920px'}
+          {device === 'tablet' && '768px'}
+          {device === 'mobile' && '375px'}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ CAREER PREVIEW ============
+type JobPosition = { id: number; title: string; department: string; location: string; type: string; salary: string; description: string };
+const CareerPreview = ({ 
+  jobs, 
+  brandColor 
+}: { 
+  jobs: JobPosition[]; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'list' | 'cards' | 'minimal'>('list');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'list' as const, label: 'List' },
+    { id: 'cards' as const, label: 'Cards' },
+    { id: 'minimal' as const, label: 'Minimal' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: List
+  const renderListStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-2", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Cơ hội nghề nghiệp</h2>
+      <p className="text-center text-sm text-slate-500 mb-6">Gia nhập đội ngũ của chúng tôi</p>
+      <div className="space-y-3 max-w-3xl mx-auto">
+        {jobs.slice(0, 3).map((job) => (
+          <div key={job.id} className="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 flex items-center justify-between hover:border-accent/50 transition-colors">
+            <div>
+              <h4 className="font-semibold">{job.title || 'Vị trí'}</h4>
+              <div className="flex gap-3 mt-1 text-xs text-slate-500">
+                <span>{job.department || 'Phòng ban'}</span>
+                <span>•</span>
+                <span>{job.location || 'Địa điểm'}</span>
+                <span>•</span>
+                <span>{job.type}</span>
+              </div>
+            </div>
+            <button className="px-4 py-1.5 rounded-lg text-sm text-white" style={{ backgroundColor: brandColor }}>
+              Ứng tuyển
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: Cards
+  const renderCardsStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Vị trí đang tuyển</h2>
+      <div className={cn("grid gap-4", device === 'mobile' ? 'grid-cols-1' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-3')}>
+        {jobs.slice(0, 3).map((job) => (
+          <div key={job.id} className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium" style={{ backgroundColor: `${brandColor}15`, color: brandColor }}>
+                {job.type}
+              </span>
+            </div>
+            <h4 className="font-semibold mb-2">{job.title || 'Vị trí'}</h4>
+            <div className="space-y-1 text-xs text-slate-500 mb-4">
+              <div className="flex items-center gap-1"><Users size={12} /> {job.department || 'Phòng ban'}</div>
+              <div className="flex items-center gap-1"><MapPin size={12} /> {job.location || 'Địa điểm'}</div>
+              {job.salary && <div className="flex items-center gap-1"><Tag size={12} /> {job.salary}</div>}
+            </div>
+            <button className="w-full py-2 rounded-lg border text-sm font-medium" style={{ borderColor: brandColor, color: brandColor }}>
+              Xem chi tiết
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Minimal
+  const renderMinimalStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')} style={{ backgroundColor: `${brandColor}05` }}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Tuyển dụng</h2>
+      <div className="max-w-2xl mx-auto divide-y divide-slate-200 dark:divide-slate-700">
+        {jobs.slice(0, 4).map((job) => (
+          <div key={job.id} className="py-4 flex items-center justify-between">
+            <div>
+              <h4 className="font-medium">{job.title || 'Vị trí'}</h4>
+              <p className="text-xs text-slate-500">{job.location} • {job.type}</p>
+            </div>
+            <ChevronRight size={16} style={{ color: brandColor }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Career
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/careers</div>
+              </div>
+            </div>
+
+            {previewStyle === 'list' && renderListStyle()}
+            {previewStyle === 'cards' && renderCardsStyle()}
+            {previewStyle === 'minimal' && renderMinimalStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+          {' • '}
+          {device === 'desktop' && '1920px'}
+          {device === 'tablet' && '768px'}
+          {device === 'mobile' && '375px'}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ CASESTUDY/PROJECTS PREVIEW ============
+type ProjectItem = { id: number; title: string; category: string; image: string; description: string; link: string };
+const CaseStudyPreview = ({ 
+  projects, 
+  brandColor 
+}: { 
+  projects: ProjectItem[]; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'grid' | 'masonry' | 'slider'>('grid');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'grid' as const, label: 'Grid' },
+    { id: 'masonry' as const, label: 'Masonry' },
+    { id: 'slider' as const, label: 'Slider' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Grid
+  const renderGridStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Dự án tiêu biểu</h2>
+      <div className={cn("grid gap-4", device === 'mobile' ? 'grid-cols-1' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-3')}>
+        {projects.slice(0, 3).map((project) => (
+          <div key={project.id} className="bg-white dark:bg-slate-800 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group">
+            <div className="aspect-video bg-slate-100 dark:bg-slate-700 relative overflow-hidden">
+              {project.image ? (
+                <img src={project.image} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <ImageIcon size={32} className="text-slate-300" />
+                </div>
+              )}
+              <div className="absolute top-2 left-2 px-2 py-1 rounded-full text-xs font-medium bg-white/90">
+                {project.category || 'Danh mục'}
+              </div>
+            </div>
+            <div className="p-4">
+              <h4 className="font-semibold mb-1">{project.title || 'Tên dự án'}</h4>
+              <p className="text-xs text-slate-500 line-clamp-2">{project.description || 'Mô tả dự án...'}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: Masonry
+  const renderMasonryStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Portfolio</h2>
+      <div className={cn("columns-1 gap-4", device === 'tablet' && 'columns-2', device === 'desktop' && 'columns-3')}>
+        {projects.slice(0, 4).map((project, idx) => (
+          <div key={project.id} className={cn("break-inside-avoid mb-4 bg-white dark:bg-slate-800 rounded-xl overflow-hidden border group cursor-pointer", idx % 2 === 0 ? '' : 'pt-0')}>
+            <div className={cn("bg-slate-100 dark:bg-slate-700 relative overflow-hidden", idx % 2 === 0 ? 'aspect-video' : 'aspect-square')}>
+              {project.image ? (
+                <img src={project.image} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+                  <ImageIcon size={32} style={{ color: brandColor }} />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <button className="px-4 py-2 rounded-lg bg-white text-sm font-medium">Xem chi tiết</button>
+              </div>
+            </div>
+            <div className="p-3">
+              <span className="text-xs font-medium" style={{ color: brandColor }}>{project.category}</span>
+              <h4 className="font-semibold text-sm">{project.title || 'Dự án'}</h4>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Slider
+  const renderSliderStyle = () => (
+    <div className={cn("py-8", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6 px-4", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Dự án nổi bật</h2>
+      <div className="relative px-4">
+        <div className={cn("flex gap-4 overflow-hidden", device === 'mobile' ? 'gap-3' : '')}>
+          {projects.slice(0, 3).map((project) => (
+            <div key={project.id} className={cn("flex-shrink-0 bg-white dark:bg-slate-800 rounded-xl overflow-hidden border", device === 'mobile' ? 'w-72' : 'w-80')}>
+              <div className="aspect-video bg-slate-100 dark:bg-slate-700">
+                {project.image ? (
+                  <img src={project.image} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}10` }}>
+                    <ImageIcon size={32} style={{ color: brandColor }} />
+                  </div>
+                )}
+              </div>
+              <div className="p-4">
+                <span className="text-xs font-medium" style={{ color: brandColor }}>{project.category}</span>
+                <h4 className="font-semibold">{project.title || 'Dự án'}</h4>
+              </div>
+            </div>
+          ))}
+        </div>
+        <button className="absolute left-0 top-1/2 -translate-y-1/2 w-10 h-10 bg-white shadow-lg rounded-full flex items-center justify-center">
+          <ChevronLeft size={20} />
+        </button>
+        <button className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 bg-white shadow-lg rounded-full flex items-center justify-center">
+          <ChevronRight size={20} />
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Case Study
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/portfolio</div>
+              </div>
+            </div>
+
+            {previewStyle === 'grid' && renderGridStyle()}
+            {previewStyle === 'masonry' && renderMasonryStyle()}
+            {previewStyle === 'slider' && renderSliderStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+          {' • '}
+          {device === 'desktop' && '1920px'}
+          {device === 'tablet' && '768px'}
+          {device === 'mobile' && '375px'}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ BLOG PREVIEW ============
+const BlogPreview = ({ 
+  brandColor,
+  postCount
+}: { 
+  brandColor: string;
+  postCount: number;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'grid' | 'list' | 'featured'>('grid');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'grid' as const, label: 'Grid' },
+    { id: 'list' as const, label: 'List' },
+    { id: 'featured' as const, label: 'Featured' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  const mockPosts = Array.from({ length: Math.max(postCount, 3) }, (_, i) => ({
+    id: i + 1,
+    title: `Bài viết mẫu ${i + 1}`,
+    excerpt: 'Mô tả ngắn về nội dung bài viết...',
+    date: '01/01/2024',
+    category: 'Tin tức'
+  }));
+
+  // Style 1: Grid
+  const renderGridStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Tin tức mới nhất</h2>
+      <div className={cn("grid gap-4", device === 'mobile' ? 'grid-cols-1' : device === 'tablet' ? 'grid-cols-2' : 'grid-cols-3')}>
+        {mockPosts.slice(0, device === 'mobile' ? 2 : 3).map((post) => (
+          <div key={post.id} className="bg-white dark:bg-slate-800 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group">
+            <div className="aspect-video bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+              <FileText size={32} className="text-slate-300" />
+            </div>
+            <div className="p-4">
+              <span className="text-xs font-medium" style={{ color: brandColor }}>{post.category}</span>
+              <h4 className="font-semibold mt-1 mb-2 line-clamp-2">{post.title}</h4>
+              <p className="text-xs text-slate-500 line-clamp-2">{post.excerpt}</p>
+              <div className="flex items-center justify-between mt-3 text-xs text-slate-400">
+                <span>{post.date}</span>
+                <span style={{ color: brandColor }}>Đọc thêm →</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: List
+  const renderListStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Bài viết gần đây</h2>
+      <div className="max-w-3xl mx-auto space-y-4">
+        {mockPosts.slice(0, 4).map((post) => (
+          <div key={post.id} className={cn(
+            "bg-white dark:bg-slate-800 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 flex",
+            device === 'mobile' ? 'flex-col' : 'items-center'
+          )}>
+            <div className={cn("bg-slate-100 dark:bg-slate-700 flex items-center justify-center", device === 'mobile' ? 'aspect-video w-full' : 'w-40 h-24 flex-shrink-0')}>
+              <FileText size={24} className="text-slate-300" />
+            </div>
+            <div className="p-4 flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${brandColor}15`, color: brandColor }}>{post.category}</span>
+                <span className="text-xs text-slate-400">{post.date}</span>
+              </div>
+              <h4 className="font-semibold">{post.title}</h4>
+              <p className="text-xs text-slate-500 mt-1">{post.excerpt}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Featured
+  const renderFeaturedStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Tin nổi bật</h2>
+      <div className={cn("grid gap-4", device === 'mobile' ? 'grid-cols-1' : 'grid-cols-2')}>
+        {/* Featured post */}
+        <div className={cn("bg-white dark:bg-slate-800 rounded-xl overflow-hidden border group", device === 'mobile' ? '' : 'row-span-2')}>
+          <div className="aspect-video bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+            <FileText size={48} className="text-slate-300" />
+          </div>
+          <div className="p-5">
+            <span className="text-xs font-medium" style={{ color: brandColor }}>{mockPosts[0].category}</span>
+            <h3 className={cn("font-bold mt-1 mb-2", device === 'mobile' ? 'text-lg' : 'text-xl')}>{mockPosts[0].title}</h3>
+            <p className="text-sm text-slate-500">{mockPosts[0].excerpt}</p>
+          </div>
+        </div>
+        {/* Side posts */}
+        {mockPosts.slice(1, 3).map((post) => (
+          <div key={post.id} className="bg-white dark:bg-slate-800 rounded-xl p-4 border flex items-center gap-4">
+            <div className="w-20 h-20 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center flex-shrink-0">
+              <FileText size={24} className="text-slate-300" />
+            </div>
+            <div>
+              <span className="text-xs font-medium" style={{ color: brandColor }}>{post.category}</span>
+              <h4 className="font-semibold text-sm mt-1">{post.title}</h4>
+              <span className="text-xs text-slate-400">{post.date}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Blog
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/blog</div>
+              </div>
+            </div>
+
+            {previewStyle === 'grid' && renderGridStyle()}
+            {previewStyle === 'list' && renderListStyle()}
+            {previewStyle === 'featured' && renderFeaturedStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+          {' • '}{device === 'desktop' && '1920px'}{device === 'tablet' && '768px'}{device === 'mobile' && '375px'}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ PRODUCT/SERVICE LIST PREVIEW ============
+const ProductListPreview = ({ 
+  brandColor,
+  itemCount,
+  componentType
+}: { 
+  brandColor: string;
+  itemCount: number;
+  componentType: 'ProductList' | 'ServiceList';
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'grid' | 'list' | 'carousel'>('grid');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'grid' as const, label: 'Grid' },
+    { id: 'list' as const, label: 'List' },
+    { id: 'carousel' as const, label: 'Carousel' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  const isProduct = componentType === 'ProductList';
+  const title = isProduct ? 'Sản phẩm nổi bật' : 'Dịch vụ của chúng tôi';
+
+  const mockItems = Array.from({ length: Math.max(itemCount, 4) }, (_, i) => ({
+    id: i + 1,
+    name: isProduct ? `Sản phẩm ${i + 1}` : `Dịch vụ ${i + 1}`,
+    price: isProduct ? `${(i + 1) * 100}.000đ` : '',
+    description: 'Mô tả ngắn về sản phẩm/dịch vụ...'
+  }));
+
+  // Style 1: Grid
+  const renderGridStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>{title}</h2>
+      <div className={cn("grid gap-4", device === 'mobile' ? 'grid-cols-2 gap-3' : device === 'tablet' ? 'grid-cols-3' : 'grid-cols-4')}>
+        {mockItems.slice(0, device === 'mobile' ? 4 : 4).map((item) => (
+          <div key={item.id} className="bg-white dark:bg-slate-800 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group">
+            <div className="aspect-square bg-slate-100 dark:bg-slate-700 flex items-center justify-center group-hover:bg-slate-50 transition-colors">
+              <Package size={32} className="text-slate-300" />
+            </div>
+            <div className="p-3">
+              <h4 className={cn("font-semibold", device === 'mobile' ? 'text-sm' : '')}>{item.name}</h4>
+              {isProduct && <p className="text-sm font-bold mt-1" style={{ color: brandColor }}>{item.price}</p>}
+              <button className={cn("w-full mt-2 py-1.5 rounded-lg text-white text-xs", device === 'mobile' ? 'py-1' : '')} style={{ backgroundColor: brandColor }}>
+                {isProduct ? 'Mua ngay' : 'Xem chi tiết'}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 2: List
+  const renderListStyle = () => (
+    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>{title}</h2>
+      <div className="max-w-3xl mx-auto space-y-3">
+        {mockItems.slice(0, 4).map((item) => (
+          <div key={item.id} className="bg-white dark:bg-slate-800 rounded-xl overflow-hidden border flex items-center p-3 gap-4">
+            <div className={cn("bg-slate-100 dark:bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0", device === 'mobile' ? 'w-16 h-16' : 'w-20 h-20')}>
+              <Package size={24} className="text-slate-300" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="font-semibold">{item.name}</h4>
+              <p className="text-xs text-slate-500 line-clamp-1">{item.description}</p>
+              {isProduct && <p className="text-sm font-bold mt-1" style={{ color: brandColor }}>{item.price}</p>}
+            </div>
+            <button className="px-4 py-2 rounded-lg text-white text-sm flex-shrink-0" style={{ backgroundColor: brandColor }}>
+              {isProduct ? 'Mua' : 'Xem'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Carousel
+  const renderCarouselStyle = () => (
+    <div className={cn("py-8", device === 'mobile' ? 'py-6' : '')}>
+      <h2 className={cn("font-bold text-center mb-6 px-4", device === 'mobile' ? 'text-xl' : 'text-2xl')}>{title}</h2>
+      <div className="relative px-4">
+        <div className={cn("flex gap-4 overflow-hidden", device === 'mobile' ? 'gap-3' : '')}>
+          {mockItems.slice(0, 4).map((item) => (
+            <div key={item.id} className={cn("flex-shrink-0 bg-white dark:bg-slate-800 rounded-xl overflow-hidden border", device === 'mobile' ? 'w-40' : 'w-52')}>
+              <div className="aspect-square bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+                <Package size={32} className="text-slate-300" />
+              </div>
+              <div className="p-3">
+                <h4 className="font-semibold text-sm">{item.name}</h4>
+                {isProduct && <p className="text-sm font-bold" style={{ color: brandColor }}>{item.price}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <button className="absolute left-0 top-1/2 -translate-y-1/2 w-10 h-10 bg-white shadow-lg rounded-full flex items-center justify-center">
+          <ChevronLeft size={20} />
+        </button>
+        <button className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 bg-white shadow-lg rounded-full flex items-center justify-center">
+          <ChevronRight size={20} />
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview {componentType}
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/{isProduct ? 'products' : 'services'}</div>
+              </div>
+            </div>
+
+            {previewStyle === 'grid' && renderGridStyle()}
+            {previewStyle === 'list' && renderListStyle()}
+            {previewStyle === 'carousel' && renderCarouselStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+          {' • '}{device === 'desktop' && '1920px'}{device === 'tablet' && '768px'}{device === 'mobile' && '375px'}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ FOOTER PREVIEW ============
+type FooterConfig = {
+  logo: string;
+  description: string;
+  columns: Array<{ id: number; title: string; links: Array<{ label: string; url: string }> }>;
+  copyright: string;
+  showSocialLinks: boolean;
+};
+const FooterPreview = ({ 
+  config, 
+  brandColor 
+}: { 
+  config: FooterConfig; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'columns' | 'centered' | 'minimal'>('columns');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'columns' as const, label: 'Columns' },
+    { id: 'centered' as const, label: 'Centered' },
+    { id: 'minimal' as const, label: 'Minimal' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Columns
+  const renderColumnsStyle = () => (
+    <div className={cn("py-10 px-6", device === 'mobile' ? 'py-8 px-4' : '')} style={{ backgroundColor: '#1f2937' }}>
+      <div className={cn("grid gap-8", device === 'mobile' ? 'grid-cols-1' : device === 'tablet' ? 'grid-cols-3' : 'grid-cols-4')}>
+        {/* Brand Column */}
+        <div className={device === 'mobile' ? 'text-center' : ''}>
+          <div className="w-10 h-10 rounded-lg mb-4 mx-auto md:mx-0" style={{ backgroundColor: brandColor }}></div>
+          <p className="text-sm text-slate-400">{config.description || 'Mô tả công ty...'}</p>
+          {config.showSocialLinks && (
+            <div className={cn("flex gap-2 mt-4", device === 'mobile' ? 'justify-center' : '')}>
+              <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center"><Globe size={14} className="text-slate-400" /></div>
+              <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center"><Mail size={14} className="text-slate-400" /></div>
+              <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center"><Phone size={14} className="text-slate-400" /></div>
+            </div>
+          )}
+        </div>
+        {/* Link Columns */}
+        {config.columns.slice(0, 2).map((col) => (
+          <div key={col.id} className={device === 'mobile' ? 'text-center' : ''}>
+            <h4 className="font-semibold text-white mb-3">{col.title || 'Tiêu đề'}</h4>
+            <ul className="space-y-2">
+              {(col.links.length > 0 ? col.links : [{ label: 'Link 1', url: '#' }, { label: 'Link 2', url: '#' }]).map((link, idx) => (
+                <li key={idx}><a href="#" className="text-sm text-slate-400 hover:text-white">{link.label}</a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {/* Contact */}
+        <div className={device === 'mobile' ? 'text-center' : ''}>
+          <h4 className="font-semibold text-white mb-3">Liên hệ</h4>
+          <ul className="space-y-2 text-sm text-slate-400">
+            <li>Email: contact@example.com</li>
+            <li>Hotline: 1900 1234</li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-slate-700 mt-8 pt-6 text-center text-xs text-slate-500">
+        {config.copyright || '© 2024 Company. All rights reserved.'}
+      </div>
+    </div>
+  );
+
+  // Style 2: Centered
+  const renderCenteredStyle = () => (
+    <div className={cn("py-10 px-6 text-center", device === 'mobile' ? 'py-8 px-4' : '')} style={{ backgroundColor: '#1f2937' }}>
+      <div className="w-12 h-12 rounded-lg mx-auto mb-4" style={{ backgroundColor: brandColor }}></div>
+      <p className="text-sm text-slate-400 max-w-md mx-auto mb-6">{config.description || 'Mô tả công ty...'}</p>
+      <div className={cn("flex flex-wrap justify-center gap-6 mb-6", device === 'mobile' ? 'gap-4' : '')}>
+        {config.columns.flatMap(col => col.links).slice(0, 5).map((link, idx) => (
+          <a key={idx} href="#" className="text-sm text-slate-400 hover:text-white">{link.label || `Link ${idx + 1}`}</a>
+        ))}
+      </div>
+      {config.showSocialLinks && (
+        <div className="flex justify-center gap-3 mb-6">
+          <div className="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center"><Globe size={16} className="text-slate-400" /></div>
+          <div className="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center"><Mail size={16} className="text-slate-400" /></div>
+          <div className="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center"><Phone size={16} className="text-slate-400" /></div>
+        </div>
+      )}
+      <div className="text-xs text-slate-500">{config.copyright || '© 2024 Company. All rights reserved.'}</div>
+    </div>
+  );
+
+  // Style 3: Minimal
+  const renderMinimalStyle = () => (
+    <div className={cn("py-6 px-6", device === 'mobile' ? 'py-4 px-4' : '')} style={{ backgroundColor: '#1f2937' }}>
+      <div className={cn("flex items-center justify-between", device === 'mobile' ? 'flex-col gap-4 text-center' : '')}>
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: brandColor }}></div>
+          <span className="text-white font-semibold">YourBrand</span>
+        </div>
+        <div className={cn("flex gap-6", device === 'mobile' ? 'flex-wrap justify-center gap-4' : '')}>
+          {['Trang chủ', 'Dịch vụ', 'Liên hệ'].map((item, idx) => (
+            <a key={idx} href="#" className="text-sm text-slate-400 hover:text-white">{item}</a>
+          ))}
+        </div>
+        <div className="text-xs text-slate-500">{config.copyright || '© 2024'}</div>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Footer
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com</div>
+              </div>
+            </div>
+
+            {previewStyle === 'columns' && renderColumnsStyle()}
+            {previewStyle === 'centered' && renderCenteredStyle()}
+            {previewStyle === 'minimal' && renderMinimalStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 text-xs text-slate-500">
+          Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+          {' • '}{device === 'desktop' && '1920px'}{device === 'tablet' && '768px'}{device === 'mobile' && '375px'}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 const HomeComponentForm = ({ isEdit = false }) => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -4252,9 +6830,64 @@ const HomeComponentForm = ({ isEdit = false }) => {
         </form>
       </Card>
 
-      {/* Responsive Preview for Hero Banner */}
+      {/* Responsive Preview Components */}
       {type === 'Hero' && (
         <HeroBannerPreview slides={heroSlides} brandColor={brandColor} />
+      )}
+      {type === 'Stats' && (
+        <StatsPreview items={[
+          { value: '', label: '' },
+          { value: '', label: '' },
+          { value: '', label: '' },
+          { value: '', label: '' }
+        ]} brandColor={brandColor} />
+      )}
+      {type === 'FAQ' && (
+        <FaqPreview items={faqItems} brandColor={brandColor} />
+      )}
+      {(type === 'Partners' || type === 'Gallery' || type === 'TrustBadges') && (
+        <GalleryPreview items={galleryItems} brandColor={brandColor} componentType={type as 'Partners' | 'Gallery' | 'TrustBadges'} />
+      )}
+      {type === 'Testimonials' && (
+        <TestimonialsPreview items={testimonials} brandColor={brandColor} />
+      )}
+      {type === 'Pricing' && (
+        <PricingPreview plans={pricingPlans} brandColor={brandColor} />
+      )}
+      {(type === 'Services' || type === 'Benefits') && (
+        <ServicesPreview 
+          items={type === 'Services' ? servicesConfig.items : benefitsConfig.items} 
+          brandColor={brandColor} 
+          componentType={type as 'Services' | 'Benefits'} 
+        />
+      )}
+      {type === 'About' && (
+        <AboutPreview config={aboutConfig} brandColor={brandColor} />
+      )}
+      {type === 'CTA' && (
+        <CtaPreview brandColor={brandColor} />
+      )}
+      {type === 'Contact' && (
+        <ContactPreview config={contactConfig} brandColor={brandColor} />
+      )}
+      {type === 'Career' && (
+        <CareerPreview jobs={jobPositions} brandColor={brandColor} />
+      )}
+      {type === 'CaseStudy' && (
+        <CaseStudyPreview projects={projects} brandColor={brandColor} />
+      )}
+      {type === 'Blog' && (
+        <BlogPreview brandColor={brandColor} postCount={manualPosts.length || 4} />
+      )}
+      {(type === 'ProductList' || type === 'ServiceList') && (
+        <ProductListPreview 
+          brandColor={brandColor} 
+          itemCount={manualProducts.length || 8} 
+          componentType={type as 'ProductList' | 'ServiceList'} 
+        />
+      )}
+      {type === 'Footer' && (
+        <FooterPreview config={footerConfig} brandColor={brandColor} />
       )}
     </div>
   );
