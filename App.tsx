@@ -21,7 +21,7 @@ import {
   ArrowUp, ArrowDown, GripVertical, ChevronRight, CornerDownRight, ToggleLeft, ToggleRight, LayoutTemplate,
   Image as ImageIcon, HelpCircle, Phone, Briefcase, Star, Award, Grid, MousePointerClick, Users, Search,
   Layout as LayoutIcon, AlignCenter, AlignLeft, AlignRight, Maximize, SlidersHorizontal, ChevronDown as ChevronDownIcon,
-  Calendar, Hash, Mail
+  Calendar, Hash, Mail, Monitor, Tablet, Smartphone, ChevronLeft
 } from 'lucide-react';
 import { LexicalEditor } from './components/LexicalEditor';
 
@@ -2451,6 +2451,222 @@ const LayoutOption = ({ value, label, current, onChange }: { value: string, labe
   </div>
 );
 
+// --- HERO BANNER PREVIEW COMPONENT ---
+type PreviewDevice = 'desktop' | 'tablet' | 'mobile';
+
+const HeroBannerPreview = ({ 
+  slides, 
+  brandColor 
+}: { 
+  slides: Array<{ id: number; image: string; link: string }>; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  const deviceAspects = {
+    desktop: 'aspect-[1920/600]',
+    tablet: 'aspect-[768/400]',
+    mobile: 'aspect-[375/450]'
+  };
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
+  const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} />
+            Preview giao diện
+          </CardTitle>
+          <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+            {devices.map(({ id, icon: Icon, label }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setDevice(id)}
+                className={cn(
+                  "px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all",
+                  device === id
+                    ? "bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-slate-100"
+                    : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                )}
+                title={label}
+              >
+                <Icon size={14} />
+                <span className="hidden sm:inline">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <div className="bg-slate-100 dark:bg-slate-800 rounded-lg p-4 flex justify-center overflow-hidden">
+          <div className={cn(
+            "bg-white dark:bg-slate-900 rounded-lg shadow-lg overflow-hidden transition-all duration-300",
+            deviceWidths[device]
+          )}>
+            {/* Browser Frame */}
+            <div className="bg-slate-200 dark:bg-slate-700 px-3 py-2 flex items-center gap-2">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 mx-2">
+                <div className="bg-white dark:bg-slate-800 rounded-md px-3 py-1 text-xs text-slate-400 truncate">
+                  https://yoursite.com
+                </div>
+              </div>
+            </div>
+
+            {/* Header Mockup */}
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div 
+                  className="w-8 h-8 rounded-lg" 
+                  style={{ backgroundColor: brandColor }}
+                ></div>
+                <div className="w-20 h-3 bg-slate-200 dark:bg-slate-700 rounded"></div>
+              </div>
+              {device !== 'mobile' && (
+                <div className="flex gap-4">
+                  {[1,2,3,4].map(i => (
+                    <div key={i} className="w-12 h-2 bg-slate-100 dark:bg-slate-800 rounded"></div>
+                  ))}
+                </div>
+              )}
+              {device === 'mobile' && (
+                <div className="w-6 h-4 flex flex-col gap-1">
+                  <div className="h-0.5 bg-slate-400 rounded"></div>
+                  <div className="h-0.5 bg-slate-400 rounded"></div>
+                  <div className="h-0.5 bg-slate-400 rounded"></div>
+                </div>
+              )}
+            </div>
+
+            {/* Hero Banner Slider */}
+            <div className={cn("relative overflow-hidden", deviceAspects[device])}>
+              {slides.length > 0 ? (
+                <>
+                  {slides.map((slide, idx) => (
+                    <div
+                      key={slide.id}
+                      className={cn(
+                        "absolute inset-0 transition-transform duration-500 ease-in-out",
+                        idx === currentSlide ? "translate-x-0" : idx < currentSlide ? "-translate-x-full" : "translate-x-full"
+                      )}
+                    >
+                      {slide.image ? (
+                        <img 
+                          src={slide.image} 
+                          alt={`Slide ${idx + 1}`} 
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div 
+                          className="w-full h-full flex flex-col items-center justify-center"
+                          style={{ backgroundColor: `${brandColor}15` }}
+                        >
+                          <div 
+                            className="w-16 h-16 rounded-xl flex items-center justify-center mb-3"
+                            style={{ backgroundColor: `${brandColor}25` }}
+                          >
+                            <ImageIcon size={32} style={{ color: brandColor }} />
+                          </div>
+                          <div className="text-sm font-medium text-slate-500">Banner #{idx + 1}</div>
+                          <div className="text-xs text-slate-400 mt-1">Kích thước: 1920x600px</div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Slider Controls */}
+                  {slides.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={prevSlide}
+                        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 dark:bg-slate-900/80 shadow-lg flex items-center justify-center hover:bg-white dark:hover:bg-slate-900 transition-colors"
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={nextSlide}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 dark:bg-slate-900/80 shadow-lg flex items-center justify-center hover:bg-white dark:hover:bg-slate-900 transition-colors"
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+
+                      {/* Dots */}
+                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+                        {slides.map((_, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setCurrentSlide(idx)}
+                            className={cn(
+                              "w-2 h-2 rounded-full transition-all",
+                              idx === currentSlide 
+                                ? "w-6" 
+                                : "bg-white/50 hover:bg-white/80"
+                            )}
+                            style={idx === currentSlide ? { backgroundColor: brandColor } : {}}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-slate-50 dark:bg-slate-800">
+                  <span className="text-slate-400 text-sm">Chưa có banner</span>
+                </div>
+              )}
+            </div>
+
+            {/* Content below hero mockup */}
+            <div className="p-4 space-y-3">
+              <div className="flex gap-3">
+                {[1,2,3,4].slice(0, device === 'mobile' ? 2 : device === 'tablet' ? 3 : 4).map(i => (
+                  <div key={i} className="flex-1 h-20 bg-slate-100 dark:bg-slate-800 rounded-lg"></div>
+                ))}
+              </div>
+              <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded w-1/3"></div>
+              <div className="h-2 bg-slate-50 dark:bg-slate-800/50 rounded w-2/3"></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Device info */}
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            {device === 'desktop' && '1920px - Màn hình lớn'}
+            {device === 'tablet' && '768px - Máy tính bảng'}
+            {device === 'mobile' && '375px - Điện thoại'}
+          </span>
+          <span>Slide {currentSlide + 1} / {slides.length || 1}</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 const HomeComponentForm = ({ isEdit = false }) => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -2460,6 +2676,9 @@ const HomeComponentForm = ({ isEdit = false }) => {
   const [type, setType] = useState(currentComp?.type || '');
   const [title, setTitle] = useState(currentComp?.title || '');
   const [active, setActive] = useState(currentComp?.active ?? true);
+
+  // Get brand color from localStorage (synced with Settings)
+  const [brandColor] = useState(() => localStorage.getItem('brandColor') || '#3b82f6');
 
   // New state for Hero Slider
   const [heroSlides, setHeroSlides] = useState([{ id: Date.now(), image: '', link: '' }]);
@@ -3876,7 +4095,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
   const TypeIcon = TypeInfo?.icon || Grid;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-20">
+    <div className={cn("mx-auto space-y-6 pb-20", type === 'Hero' ? "max-w-5xl" : "max-w-3xl")}>
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-accent/10 rounded-lg text-accent">
@@ -3922,6 +4141,11 @@ const HomeComponentForm = ({ isEdit = false }) => {
           </div>
         </form>
       </Card>
+
+      {/* Responsive Preview for Hero Banner */}
+      {type === 'Hero' && (
+        <HeroBannerPreview slides={heroSlides} brandColor={brandColor} />
+      )}
     </div>
   );
 };
@@ -3967,7 +4191,15 @@ const generateTintsShades = (hex: string): string[] => {
 // --- SETTINGS PAGE ---
 const SettingsPage = () => {
   const [activeTab, setActiveTab] = useState('general');
-  const [brandColor, setBrandColor] = useState('#3b82f6');
+  const [brandColor, setBrandColor] = useState(() => {
+    return localStorage.getItem('brandColor') || '#3b82f6';
+  });
+
+  // Save brandColor to localStorage when changed
+  React.useEffect(() => {
+    localStorage.setItem('brandColor', brandColor);
+  }, [brandColor]);
+
   const tabs = [
     { id: 'general', label: 'Chung' },
     { id: 'contact', label: 'Liên hệ' },
