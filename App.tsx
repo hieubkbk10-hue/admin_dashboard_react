@@ -3926,7 +3926,6 @@ const SettingsPage = () => {
     { id: 'contact', label: 'Liên hệ' },
     { id: 'email', label: 'Cấu hình Email' },
     { id: 'seo', label: 'SEO & Analytics' },
-    { id: 'maintenance', label: 'Bảo trì' },
   ];
 
   return (
@@ -4143,86 +4142,6 @@ const SettingsPage = () => {
                     </div>
                     <div className="w-10 h-5 bg-green-500 rounded-full relative cursor-pointer">
                       <div className="w-4 h-4 bg-white rounded-full absolute right-0.5 top-0.5 shadow"></div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </>
-          )}
-
-          {activeTab === 'maintenance' && (
-            <>
-              <Card>
-                <CardHeader><CardTitle>Chế độ bảo trì</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border">
-                    <div>
-                      <p className="font-medium">Bật chế độ bảo trì</p>
-                      <p className="text-sm text-slate-500">Khi bật, khách truy cập sẽ thấy trang thông báo bảo trì</p>
-                    </div>
-                    <div className="w-10 h-5 bg-slate-300 rounded-full relative cursor-pointer">
-                      <div className="w-4 h-4 bg-white rounded-full absolute left-0.5 top-0.5 shadow"></div>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Tiêu đề trang bảo trì</Label>
-                    <Input defaultValue="Website đang bảo trì" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Nội dung thông báo</Label>
-                    <textarea className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue="Chúng tôi đang nâng cấp hệ thống để phục vụ bạn tốt hơn. Vui lòng quay lại sau." />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>IP được phép truy cập (admin)</Label>
-                    <Input placeholder="192.168.1.1, 10.0.0.1" />
-                    <p className="text-xs text-slate-500">Nhập các IP cách nhau bằng dấu phẩy</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader><CardTitle>Sao lưu & Phục hồi</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-100">
-                    <div>
-                      <p className="font-medium text-blue-900">Sao lưu tự động</p>
-                      <p className="text-sm text-blue-700">Hàng ngày lúc 03:00 AM</p>
-                    </div>
-                    <div className="w-10 h-5 bg-blue-500 rounded-full relative cursor-pointer">
-                      <div className="w-4 h-4 bg-white rounded-full absolute right-0.5 top-0.5 shadow"></div>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Bản sao lưu gần nhất</Label>
-                    <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
-                      <FileText size={16} className="text-slate-500" />
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">backup_2026-01-02_03-00.zip</p>
-                        <p className="text-xs text-slate-500">125 MB - 02/01/2026 03:00</p>
-                      </div>
-                      <Button variant="outline" size="sm">Tải xuống</Button>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => toast.success("Đang tạo bản sao lưu...")}>
-                      <Save size={14} className="mr-2" /> Sao lưu ngay
-                    </Button>
-                    <Button variant="outline">
-                      <Upload size={14} className="mr-2" /> Phục hồi từ file
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader><CardTitle>Xóa dữ liệu</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="p-4 bg-red-50 border border-red-100 rounded-lg">
-                    <p className="text-sm text-red-800 mb-3">Các thao tác dưới đây không thể hoàn tác. Hãy cân nhắc kỹ trước khi thực hiện.</p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50">Xóa cache</Button>
-                      <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50">Xóa log</Button>
-                      <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50">Xóa ảnh không sử dụng</Button>
                     </div>
                   </div>
                 </CardContent>
