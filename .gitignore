@@ -9,9 +9,10 @@ lerna-debug.log*
 
 node_modules
 dist
-bun.lock
 dist-ssr
 *.local
+bun.lock
+.env*
 
 # Editor directories and files
 .vscode/*
