@@ -20,15 +20,131 @@ import {
   ShoppingBag, User as UserIcon, MapPin, Package, Tag, Layers, Shield, Lock, Eye,
   ArrowUp, ArrowDown, GripVertical, ChevronRight, CornerDownRight, ToggleLeft, ToggleRight, LayoutTemplate,
   Image as ImageIcon, HelpCircle, Phone, Briefcase, Star, Award, Grid, MousePointerClick, Users, Search,
-  Layout as LayoutIcon, AlignCenter, AlignLeft, AlignRight, Maximize
+  Layout as LayoutIcon, AlignCenter, AlignLeft, AlignRight, Maximize, SlidersHorizontal, ChevronDown as ChevronDownIcon,
+  Calendar, Hash
 } from 'lucide-react';
 import { LexicalEditor } from './components/LexicalEditor';
 
-// --- GENERIC PAGES WRAPPERS ---
+// --- REUSABLE TABLE UTILITIES ---
+
+// Column Toggle Dropdown Component
+const ColumnToggle = ({ columns, visibleColumns, onToggle }: {
+  columns: { key: string; label: string; required?: boolean }[];
+  visibleColumns: string[];
+  onToggle: (key: string) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  
+  return (
+    <div className="relative">
+      <Button variant="outline" size="sm" className="gap-2 h-9" onClick={() => setOpen(!open)}>
+        <SlidersHorizontal size={14} />
+        Cột hiển thị
+        <ChevronDownIcon size={14} />
+      </Button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-lg z-50 py-2">
+            <div className="px-3 py-2 border-b border-slate-100 text-xs font-medium text-slate-500 uppercase">Chọn cột hiển thị</div>
+            {columns.map(col => (
+              <label key={col.key} className={cn(
+                "flex items-center gap-3 px-3 py-2 hover:bg-slate-50 cursor-pointer",
+                col.required && "opacity-50 cursor-not-allowed"
+              )}>
+                <input
+                  type="checkbox"
+                  checked={visibleColumns.includes(col.key)}
+                  onChange={() => !col.required && onToggle(col.key)}
+                  disabled={col.required}
+                  className="w-4 h-4 rounded border-slate-300 text-accent focus:ring-accent"
+                />
+                <span className="text-sm">{col.label}</span>
+                {col.required && <span className="text-xs text-slate-400 ml-auto">Bắt buộc</span>}
+              </label>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+// Sortable Table Header Component
+const SortableHeader = ({ label, sortKey, sortConfig, onSort, className }: {
+  label: string;
+  sortKey: string;
+  sortConfig: { key: string | null; direction: 'asc' | 'desc' };
+  onSort: (key: string) => void;
+  className?: string;
+}) => (
+  <TableHead
+    className={cn("cursor-pointer hover:bg-slate-50 transition-colors select-none", className)}
+    onClick={() => onSort(sortKey)}
+  >
+    <div className="flex items-center">
+      {label}
+      <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === sortKey ? "text-slate-900" : "text-slate-300")} />
+    </div>
+  </TableHead>
+);
+
+// Generic sort function
+const useSortableData = <T,>(items: T[], config: { key: string | null; direction: 'asc' | 'desc' }) => {
+  return React.useMemo(() => {
+    const sortableItems = [...items];
+    if (config.key) {
+      sortableItems.sort((a: any, b: any) => {
+        const aVal = a[config.key!];
+        const bVal = b[config.key!];
+        if (aVal < bVal) return config.direction === 'asc' ? -1 : 1;
+        if (aVal > bVal) return config.direction === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+    return sortableItems;
+  }, [items, config]);
+};
 
 // --- POST CATEGORIES MANAGEMENT ---
 const PostCategoriesList = () => {
   const [categories, setCategories] = useState(mockPostCategories);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
+  const [visibleColumns, setVisibleColumns] = useState(['name', 'slug', 'count', 'actions']);
+
+  const columns = [
+    { key: 'name', label: 'Tên danh mục', required: true },
+    { key: 'slug', label: 'Slug' },
+    { key: 'count', label: 'Số bài viết' },
+    { key: 'actions', label: 'Hành động', required: true }
+  ];
+
+  const handleSort = (key: string) => {
+    setSortConfig(prev => ({
+      key,
+      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
+    }));
+  };
+
+  const toggleColumn = (key: string) => {
+    setVisibleColumns(prev => 
+      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+    );
+  };
+
+  const filteredData = React.useMemo(() => {
+    let data = [...categories];
+    if (searchTerm) {
+      data = data.filter(cat => 
+        cat.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        cat.slug.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    return data;
+  }, [categories, searchTerm]);
+
+  const sortedData = useSortableData(filteredData, sortConfig);
 
   const handleDelete = (id: string) => {
     if (confirm('Bạn có chắc chắn muốn xóa danh mục này?')) {
@@ -52,43 +168,72 @@ const PostCategoriesList = () => {
       </div>
       
       <Card>
-        <div className="p-4 border-b border-slate-100 flex gap-4">
-          <Input placeholder="Tìm kiếm danh mục..." className="max-w-xs" />
+        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+          <div className="flex gap-4 flex-1">
+            <div className="relative max-w-xs flex-1">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Input 
+                placeholder="Tìm kiếm danh mục..." 
+                className="pl-9"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+          <ColumnToggle columns={columns} visibleColumns={visibleColumns} onToggle={toggleColumn} />
         </div>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tên danh mục</TableHead>
-              <TableHead className="text-center">Số bài viết</TableHead>
-              <TableHead className="text-right">Hành động</TableHead>
+              {visibleColumns.includes('name') && (
+                <SortableHeader label="Tên danh mục" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+              )}
+              {visibleColumns.includes('slug') && (
+                <SortableHeader label="Slug" sortKey="slug" sortConfig={sortConfig} onSort={handleSort} />
+              )}
+              {visibleColumns.includes('count') && (
+                <SortableHeader label="Số bài viết" sortKey="count" sortConfig={sortConfig} onSort={handleSort} className="text-center" />
+              )}
+              {visibleColumns.includes('actions') && <TableHead className="text-right">Hành động</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {categories.map(cat => (
+            {sortedData.map(cat => (
               <TableRow key={cat.id}>
-                <TableCell className="font-medium">{cat.name}</TableCell>
-                <TableCell className="text-center"><Badge variant="secondary">{cat.count}</Badge></TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
-                     <Button 
-                      variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" 
-                      title="Xem trên web"
-                      onClick={() => openFrontend(cat.slug)}
-                    >
-                      <ExternalLink size={16}/>
-                    </Button>
-                    <Link to={`/post-categories/${cat.id}/edit`}>
-                      <Button variant="ghost" size="icon"><Edit size={16}/></Button>
-                    </Link>
-                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}>
-                      <Trash2 size={16}/>
-                    </Button>
-                  </div>
-                </TableCell>
+                {visibleColumns.includes('name') && <TableCell className="font-medium">{cat.name}</TableCell>}
+                {visibleColumns.includes('slug') && <TableCell className="text-slate-500 font-mono text-sm">{cat.slug}</TableCell>}
+                {visibleColumns.includes('count') && <TableCell className="text-center"><Badge variant="secondary">{cat.count}</Badge></TableCell>}
+                {visibleColumns.includes('actions') && (
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                       <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(cat.slug)}>
+                        <ExternalLink size={16}/>
+                      </Button>
+                      <Link to={`/post-categories/${cat.id}/edit`}>
+                        <Button variant="ghost" size="icon"><Edit size={16}/></Button>
+                      </Link>
+                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}>
+                        <Trash2 size={16}/>
+                      </Button>
+                    </div>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
+            {sortedData.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={visibleColumns.length} className="text-center py-8 text-slate-500">
+                  {searchTerm ? 'Không tìm thấy kết quả phù hợp' : 'Chưa có danh mục nào'}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
+        {sortedData.length > 0 && (
+          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+            Hiển thị {sortedData.length} / {categories.length} danh mục
+          </div>
+        )}
       </Card>
     </div>
   );
@@ -224,6 +369,34 @@ const PostCategoryForm = ({ isEdit = false }) => {
 // --- PRODUCT CATEGORIES MANAGEMENT ---
 const ProductCategoriesList = () => {
   const [categories, setCategories] = useState(mockCategories);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
+  const [visibleColumns, setVisibleColumns] = useState(['name', 'slug', 'count', 'actions']);
+
+  const columns = [
+    { key: 'name', label: 'Tên danh mục', required: true },
+    { key: 'slug', label: 'Slug' },
+    { key: 'count', label: 'Số sản phẩm' },
+    { key: 'actions', label: 'Hành động', required: true }
+  ];
+
+  const handleSort = (key: string) => {
+    setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc' }));
+  };
+
+  const toggleColumn = (key: string) => {
+    setVisibleColumns(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
+  };
+
+  const filteredData = React.useMemo(() => {
+    let data = [...categories];
+    if (searchTerm) {
+      data = data.filter(cat => cat.name.toLowerCase().includes(searchTerm.toLowerCase()) || cat.slug.toLowerCase().includes(searchTerm.toLowerCase()));
+    }
+    return data;
+  }, [categories, searchTerm]);
+
+  const sortedData = useSortableData(filteredData, sortConfig);
 
   const handleDelete = (id: string) => {
     if (confirm('Xóa danh mục này?')) {
@@ -247,43 +420,59 @@ const ProductCategoriesList = () => {
       </div>
       
       <Card>
-        <div className="p-4 border-b border-slate-100 flex gap-4">
-          <Input placeholder="Tìm kiếm danh mục..." className="max-w-xs" />
+        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+          <div className="relative max-w-xs flex-1">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Input placeholder="Tìm kiếm danh mục..." className="pl-9" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          </div>
+          <ColumnToggle columns={columns} visibleColumns={visibleColumns} onToggle={toggleColumn} />
         </div>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tên danh mục</TableHead>
-              <TableHead className="text-center">Số sản phẩm</TableHead>
-              <TableHead className="text-right">Hành động</TableHead>
+              {visibleColumns.includes('name') && <SortableHeader label="Tên danh mục" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('slug') && <SortableHeader label="Slug" sortKey="slug" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('count') && <SortableHeader label="Số sản phẩm" sortKey="count" sortConfig={sortConfig} onSort={handleSort} className="text-center" />}
+              {visibleColumns.includes('actions') && <TableHead className="text-right">Hành động</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {categories.map(cat => (
+            {sortedData.map(cat => (
               <TableRow key={cat.id}>
-                <TableCell className="font-medium">{cat.name}</TableCell>
-                <TableCell className="text-center"><Badge variant="secondary">{cat.count}</Badge></TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
-                     <Button 
-                      variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" 
-                      title="Xem trên web"
-                      onClick={() => openFrontend(cat.slug)}
-                    >
-                      <ExternalLink size={16}/>
-                    </Button>
-                    <Link to={`/categories/${cat.id}/edit`}>
-                      <Button variant="ghost" size="icon"><Edit size={16}/></Button>
-                    </Link>
-                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}>
-                      <Trash2 size={16}/>
-                    </Button>
-                  </div>
-                </TableCell>
+                {visibleColumns.includes('name') && <TableCell className="font-medium">{cat.name}</TableCell>}
+                {visibleColumns.includes('slug') && <TableCell className="text-slate-500 font-mono text-sm">{cat.slug}</TableCell>}
+                {visibleColumns.includes('count') && <TableCell className="text-center"><Badge variant="secondary">{cat.count}</Badge></TableCell>}
+                {visibleColumns.includes('actions') && (
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                       <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(cat.slug)}>
+                        <ExternalLink size={16}/>
+                      </Button>
+                      <Link to={`/categories/${cat.id}/edit`}>
+                        <Button variant="ghost" size="icon"><Edit size={16}/></Button>
+                      </Link>
+                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}>
+                        <Trash2 size={16}/>
+                      </Button>
+                    </div>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
+            {sortedData.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={visibleColumns.length} className="text-center py-8 text-slate-500">
+                  {searchTerm ? 'Không tìm thấy kết quả phù hợp' : 'Chưa có danh mục nào'}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
+        {sortedData.length > 0 && (
+          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+            Hiển thị {sortedData.length} / {categories.length} danh mục
+          </div>
+        )}
       </Card>
     </div>
   );
@@ -703,8 +892,57 @@ const PostForm = ({ isEdit = false }) => {
 
 // --- PRODUCT PAGES ---
 const ProductsList = () => {
+  const [products, setProducts] = useState(mockProducts);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterCategory, setFilterCategory] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
+  const [visibleColumns, setVisibleColumns] = useState(['image', 'name', 'sku', 'price', 'stock', 'status', 'actions']);
+
+  const columns = [
+    { key: 'image', label: 'Ảnh' },
+    { key: 'name', label: 'Tên sản phẩm', required: true },
+    { key: 'sku', label: 'SKU' },
+    { key: 'category', label: 'Danh mục' },
+    { key: 'price', label: 'Giá bán' },
+    { key: 'stock', label: 'Tồn kho' },
+    { key: 'status', label: 'Trạng thái' },
+    { key: 'actions', label: 'Hành động', required: true }
+  ];
+
+  const handleSort = (key: string) => {
+    setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc' }));
+  };
+
+  const toggleColumn = (key: string) => {
+    setVisibleColumns(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
+  };
+
+  const filteredData = React.useMemo(() => {
+    let data = [...products];
+    if (searchTerm) {
+      data = data.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()) || p.sku.toLowerCase().includes(searchTerm.toLowerCase()));
+    }
+    if (filterCategory) {
+      data = data.filter(p => p.category === filterCategory);
+    }
+    if (filterStatus) {
+      data = data.filter(p => p.status === filterStatus);
+    }
+    return data;
+  }, [products, searchTerm, filterCategory, filterStatus]);
+
+  const sortedData = useSortableData(filteredData, sortConfig);
+
   const openFrontend = (id: string) => {
     window.open(`https://example.com/product/${id}`, '_blank');
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm('Xóa sản phẩm này?')) {
+      setProducts(prev => prev.filter(p => p.id !== id));
+      toast.success('Đã xóa sản phẩm');
+    }
   };
 
   return (
@@ -717,55 +955,81 @@ const ProductsList = () => {
         <Link to="/products/create"><Button className="gap-2"><Plus size={16}/> Thêm sản phẩm</Button></Link>
       </div>
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4">
-          <Input placeholder="Tìm tên, SKU..." className="max-w-xs" />
-          <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
-            <option>Tất cả danh mục</option>
-            {mockCategories.map(c => <option key={c.id}>{c.name}</option>)}
-          </select>
+        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+          <div className="flex flex-wrap gap-3 flex-1">
+            <div className="relative max-w-xs">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Input placeholder="Tìm tên, SKU..." className="pl-9 w-48" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+            </div>
+            <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)}>
+              <option value="">Tất cả danh mục</option>
+              {mockCategories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+            </select>
+            <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+              <option value="">Tất cả trạng thái</option>
+              <option value="Active">Đang bán</option>
+              <option value="Draft">Bản nháp</option>
+              <option value="Archived">Lưu trữ</option>
+            </select>
+          </div>
+          <ColumnToggle columns={columns} visibleColumns={visibleColumns} onToggle={toggleColumn} />
         </div>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Ảnh</TableHead>
-              <TableHead>Tên sản phẩm</TableHead>
-              <TableHead>SKU</TableHead>
-              <TableHead>Giá bán</TableHead>
-              <TableHead>Kho</TableHead>
-              <TableHead>Trạng thái</TableHead>
-              <TableHead className="text-right">Hành động</TableHead>
+              {visibleColumns.includes('image') && <TableHead className="w-[60px]">Ảnh</TableHead>}
+              {visibleColumns.includes('name') && <SortableHeader label="Tên sản phẩm" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('sku') && <SortableHeader label="SKU" sortKey="sku" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('category') && <SortableHeader label="Danh mục" sortKey="category" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('price') && <SortableHeader label="Giá bán" sortKey="price" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('stock') && <SortableHeader label="Tồn kho" sortKey="stock" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('status') && <SortableHeader label="Trạng thái" sortKey="status" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('actions') && <TableHead className="text-right">Hành động</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockProducts.map(product => (
+            {sortedData.map(product => (
               <TableRow key={product.id}>
-                <TableCell><img src={product.image} className="w-10 h-10 object-cover rounded bg-slate-100" alt="" /></TableCell>
-                <TableCell className="font-medium">{product.name}</TableCell>
-                <TableCell className="font-mono text-xs text-slate-500">{product.sku}</TableCell>
-                <TableCell>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price)}</TableCell>
-                <TableCell>{product.stock}</TableCell>
-                <TableCell>
-                  <Badge variant={product.status === 'Active' ? 'success' : 'secondary'}>
-                    {product.status === 'Active' ? 'Đang bán' : product.status === 'Draft' ? 'Bản nháp' : 'Lưu trữ'}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button 
-                      variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" 
-                      title="Xem trên web"
-                      onClick={() => openFrontend(product.id)}
-                    >
-                      <ExternalLink size={16}/>
-                    </Button>
-                    <Link to={`/products/${product.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
-                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600"><Trash2 size={16}/></Button>
-                  </div>
-                </TableCell>
+                {visibleColumns.includes('image') && <TableCell><img src={product.image} className="w-10 h-10 object-cover rounded bg-slate-100" alt="" /></TableCell>}
+                {visibleColumns.includes('name') && <TableCell className="font-medium">{product.name}</TableCell>}
+                {visibleColumns.includes('sku') && <TableCell className="font-mono text-xs text-slate-500">{product.sku}</TableCell>}
+                {visibleColumns.includes('category') && <TableCell>{product.category}</TableCell>}
+                {visibleColumns.includes('price') && <TableCell>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price)}</TableCell>}
+                {visibleColumns.includes('stock') && <TableCell className={product.stock < 10 ? 'text-red-500 font-medium' : ''}>{product.stock}</TableCell>}
+                {visibleColumns.includes('status') && (
+                  <TableCell>
+                    <Badge variant={product.status === 'Active' ? 'success' : 'secondary'}>
+                      {product.status === 'Active' ? 'Đang bán' : product.status === 'Draft' ? 'Bản nháp' : 'Lưu trữ'}
+                    </Badge>
+                  </TableCell>
+                )}
+                {visibleColumns.includes('actions') && (
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(product.id)}>
+                        <ExternalLink size={16}/>
+                      </Button>
+                      <Link to={`/products/${product.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
+                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(product.id)}><Trash2 size={16}/></Button>
+                    </div>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
+            {sortedData.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={visibleColumns.length} className="text-center py-8 text-slate-500">
+                  {searchTerm || filterCategory || filterStatus ? 'Không tìm thấy kết quả phù hợp' : 'Chưa có sản phẩm nào'}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
+        {sortedData.length > 0 && (
+          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+            Hiển thị {sortedData.length} / {products.length} sản phẩm
+          </div>
+        )}
       </Card>
     </div>
   );
@@ -921,6 +1185,41 @@ const ProductForm = ({ isEdit = false }) => {
 // --- CUSTOMERS MANAGEMENT ---
 const CustomersList = () => {
   const [customers, setCustomers] = useState(mockCustomers);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
+  const [visibleColumns, setVisibleColumns] = useState(['customer', 'contact', 'orders', 'totalSpent', 'status', 'actions']);
+
+  const columns = [
+    { key: 'customer', label: 'Khách hàng', required: true },
+    { key: 'contact', label: 'Liên hệ' },
+    { key: 'orders', label: 'Đơn hàng' },
+    { key: 'totalSpent', label: 'Tổng chi tiêu' },
+    { key: 'joined', label: 'Ngày tham gia' },
+    { key: 'status', label: 'Trạng thái' },
+    { key: 'actions', label: 'Hành động', required: true }
+  ];
+
+  const handleSort = (key: string) => {
+    setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc' }));
+  };
+
+  const toggleColumn = (key: string) => {
+    setVisibleColumns(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
+  };
+
+  const filteredData = React.useMemo(() => {
+    let data = [...customers];
+    if (searchTerm) {
+      data = data.filter(c => c.name.toLowerCase().includes(searchTerm.toLowerCase()) || c.email.toLowerCase().includes(searchTerm.toLowerCase()) || c.phone.includes(searchTerm));
+    }
+    if (filterStatus) {
+      data = data.filter(c => c.status === filterStatus);
+    }
+    return data;
+  }, [customers, searchTerm, filterStatus]);
+
+  const sortedData = useSortableData(filteredData, sortConfig);
 
   const handleDelete = (id: string) => {
     if (confirm('Xóa khách hàng này?')) {
@@ -940,51 +1239,81 @@ const CustomersList = () => {
       </div>
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex gap-4">
-          <Input placeholder="Tìm theo tên, email, sđt..." className="max-w-xs" />
+        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+          <div className="flex flex-wrap gap-3 flex-1">
+            <div className="relative max-w-xs">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Input placeholder="Tìm tên, email, SĐT..." className="pl-9 w-56" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+            </div>
+            <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+              <option value="">Tất cả trạng thái</option>
+              <option value="Active">Hoạt động</option>
+              <option value="Inactive">Đã khóa</option>
+            </select>
+          </div>
+          <ColumnToggle columns={columns} visibleColumns={visibleColumns} onToggle={toggleColumn} />
         </div>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Khách hàng</TableHead>
-              <TableHead>Liên hệ</TableHead>
-              <TableHead className="text-center">Đơn hàng</TableHead>
-              <TableHead className="text-right">Tổng chi tiêu</TableHead>
-              <TableHead className="text-center">Trạng thái</TableHead>
-              <TableHead className="text-right">Hành động</TableHead>
+              {visibleColumns.includes('customer') && <SortableHeader label="Khách hàng" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('contact') && <TableHead>Liên hệ</TableHead>}
+              {visibleColumns.includes('orders') && <SortableHeader label="Đơn hàng" sortKey="ordersCount" sortConfig={sortConfig} onSort={handleSort} className="text-center" />}
+              {visibleColumns.includes('totalSpent') && <SortableHeader label="Tổng chi tiêu" sortKey="totalSpent" sortConfig={sortConfig} onSort={handleSort} className="text-right" />}
+              {visibleColumns.includes('joined') && <SortableHeader label="Ngày tham gia" sortKey="joined" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('status') && <SortableHeader label="Trạng thái" sortKey="status" sortConfig={sortConfig} onSort={handleSort} className="text-center" />}
+              {visibleColumns.includes('actions') && <TableHead className="text-right">Hành động</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {customers.map(cus => (
+            {sortedData.map(cus => (
                <TableRow key={cus.id}>
-                  <TableCell>
-                     <div className="flex items-center gap-3">
-                        <img src={cus.avatar} className="w-9 h-9 rounded-full object-cover" alt="" />
-                        <div>
-                           <div className="font-medium">{cus.name}</div>
-                           <div className="text-xs text-slate-500">Tham gia: {new Date(cus.joined).toLocaleDateString()}</div>
-                        </div>
-                     </div>
-                  </TableCell>
-                  <TableCell>
-                     <div className="text-sm">{cus.email}</div>
-                     <div className="text-xs text-slate-500">{cus.phone}</div>
-                  </TableCell>
-                  <TableCell className="text-center"><Badge variant="secondary">{cus.ordersCount}</Badge></TableCell>
-                  <TableCell className="text-right font-medium">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(cus.totalSpent)}</TableCell>
-                  <TableCell className="text-center">
-                     <Badge variant={cus.status === 'Active' ? 'success' : 'secondary'}>{cus.status === 'Active' ? 'Hoạt động' : 'Đã khóa'}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                     <div className="flex justify-end gap-2">
-                       <Link to={`/customers/${cus.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
-                       <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cus.id)}><Trash2 size={16}/></Button>
-                     </div>
-                  </TableCell>
+                  {visibleColumns.includes('customer') && (
+                    <TableCell>
+                       <div className="flex items-center gap-3">
+                          <img src={cus.avatar} className="w-9 h-9 rounded-full object-cover" alt="" />
+                          <div className="font-medium">{cus.name}</div>
+                       </div>
+                    </TableCell>
+                  )}
+                  {visibleColumns.includes('contact') && (
+                    <TableCell>
+                       <div className="text-sm">{cus.email}</div>
+                       <div className="text-xs text-slate-500">{cus.phone}</div>
+                    </TableCell>
+                  )}
+                  {visibleColumns.includes('orders') && <TableCell className="text-center"><Badge variant="secondary">{cus.ordersCount}</Badge></TableCell>}
+                  {visibleColumns.includes('totalSpent') && <TableCell className="text-right font-medium">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(cus.totalSpent)}</TableCell>}
+                  {visibleColumns.includes('joined') && <TableCell className="text-slate-500 text-sm">{new Date(cus.joined).toLocaleDateString('vi-VN')}</TableCell>}
+                  {visibleColumns.includes('status') && (
+                    <TableCell className="text-center">
+                       <Badge variant={cus.status === 'Active' ? 'success' : 'secondary'}>{cus.status === 'Active' ? 'Hoạt động' : 'Đã khóa'}</Badge>
+                    </TableCell>
+                  )}
+                  {visibleColumns.includes('actions') && (
+                    <TableCell className="text-right">
+                       <div className="flex justify-end gap-2">
+                         <Link to={`/customers/${cus.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
+                         <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cus.id)}><Trash2 size={16}/></Button>
+                       </div>
+                    </TableCell>
+                  )}
                </TableRow>
             ))}
+            {sortedData.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={visibleColumns.length} className="text-center py-8 text-slate-500">
+                  {searchTerm || filterStatus ? 'Không tìm thấy kết quả phù hợp' : 'Chưa có khách hàng nào'}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
+        {sortedData.length > 0 && (
+          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+            Hiển thị {sortedData.length} / {customers.length} khách hàng
+          </div>
+        )}
       </Card>
     </div>
   );
