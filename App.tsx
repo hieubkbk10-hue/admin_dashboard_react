@@ -1,0 +1,2891 @@
+
+
+import React, { useState } from 'react';
+import { HashRouter, Routes, Route, Navigate, Link, useNavigate, useParams } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import { Dashboard } from './pages/Dashboard';
+import { 
+  Button, Card, CardHeader, CardTitle, CardContent, Input, Label, Badge, 
+  Table, TableHeader, TableRow, TableHead, TableBody, TableCell, cn
+} from './components/ui';
+import { toast } from 'sonner';
+import { 
+  mockPosts, mockProducts, mockCustomers, mockUsers, mockRoles, mockImages, 
+  mockCategories, mockPostCategories, mockComments, mockMenus, mockHomeComponents, mockOrders, mockMenuItems
+} from './mockData';
+import { MenuItem, HomeComponent } from './types';
+import { 
+  Plus, Trash2, Edit, Save, Upload, MoreHorizontal, ArrowUpDown, 
+  MessageSquare, Check, X as XIcon, AlertCircle, FileText, ExternalLink,
+  ShoppingBag, User as UserIcon, MapPin, Package, Tag, Layers, Shield, Lock, Eye,
+  ArrowUp, ArrowDown, GripVertical, ChevronRight, CornerDownRight, ToggleLeft, ToggleRight, LayoutTemplate,
+  Image as ImageIcon, HelpCircle, Phone, Briefcase, Star, Award, Grid, MousePointerClick, Users, Search,
+  Layout as LayoutIcon, AlignCenter, AlignLeft, AlignRight, Maximize
+} from 'lucide-react';
+import { LexicalEditor } from './components/LexicalEditor';
+
+// --- GENERIC PAGES WRAPPERS ---
+
+// --- POST CATEGORIES MANAGEMENT ---
+const PostCategoriesList = () => {
+  const [categories, setCategories] = useState(mockPostCategories);
+
+  const handleDelete = (id: string) => {
+    if (confirm('Bạn có chắc chắn muốn xóa danh mục này?')) {
+      setCategories(prev => prev.filter(c => c.id !== id));
+      toast.success('Đã xóa danh mục thành công');
+    }
+  };
+
+  const openFrontend = (slug: string) => {
+    window.open(`https://example.com/category/${slug}`, '_blank');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">Danh mục bài viết</h1>
+           <p className="text-sm text-slate-500">Quản lý phân loại nội dung cho website</p>
+        </div>
+        <Link to="/post-categories/create"><Button className="gap-2"><Plus size={16}/> Thêm danh mục</Button></Link>
+      </div>
+      
+      <Card>
+        <div className="p-4 border-b border-slate-100 flex gap-4">
+          <Input placeholder="Tìm kiếm danh mục..." className="max-w-xs" />
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Tên danh mục</TableHead>
+              <TableHead className="text-center">Số bài viết</TableHead>
+              <TableHead className="text-right">Hành động</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {categories.map(cat => (
+              <TableRow key={cat.id}>
+                <TableCell className="font-medium">{cat.name}</TableCell>
+                <TableCell className="text-center"><Badge variant="secondary">{cat.count}</Badge></TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                     <Button 
+                      variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" 
+                      title="Xem trên web"
+                      onClick={() => openFrontend(cat.slug)}
+                    >
+                      <ExternalLink size={16}/>
+                    </Button>
+                    <Link to={`/post-categories/${cat.id}/edit`}>
+                      <Button variant="ghost" size="icon"><Edit size={16}/></Button>
+                    </Link>
+                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}>
+                      <Trash2 size={16}/>
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+const PostCategoryForm = ({ isEdit = false }) => {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const currentCategory = isEdit ? mockPostCategories.find(c => c.id === id) : null;
+  
+  const [activeTab, setActiveTab] = useState('info'); // info | posts
+  const [name, setName] = useState(currentCategory?.name || '');
+  const [slug, setSlug] = useState(currentCategory?.slug || '');
+
+  // Relationship Manager: Filter posts belonging to this category
+  const relatedPosts = isEdit && currentCategory 
+    ? mockPosts.filter(p => p.category === currentCategory.name)
+    : [];
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setName(val);
+    if (!isEdit) {
+      const generatedSlug = val.toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[đĐ]/g, "d")
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/\s+/g, '-');
+      setSlug(generatedSlug);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Saving category:", { name, slug }); 
+    toast.success(isEdit ? "Đã cập nhật danh mục" : "Đã tạo danh mục mới");
+    navigate('/post-categories');
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-20">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'}</h1>
+          <Link to="/post-categories" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
+        </div>
+        {isEdit && (
+          <Button variant="outline" className="gap-2" onClick={() => window.open(`https://example.com/category/${slug}`, '_blank')}>
+            <ExternalLink size={16}/> Xem trên web
+          </Button>
+        )}
+      </div>
+
+      {isEdit && (
+        <div className="flex border-b border-slate-200">
+          <button
+            onClick={() => setActiveTab('info')}
+            className={cn(
+              "px-6 py-3 text-sm font-medium border-b-2 transition-colors",
+              activeTab === 'info' ? "border-accent text-accent" : "border-transparent text-slate-500 hover:text-slate-700"
+            )}
+          >
+            Thông tin chung
+          </button>
+          <button
+            onClick={() => setActiveTab('posts')}
+            className={cn(
+              "px-6 py-3 text-sm font-medium border-b-2 transition-colors",
+              activeTab === 'posts' ? "border-accent text-accent" : "border-transparent text-slate-500 hover:text-slate-700"
+            )}
+          >
+            Bài viết thuộc danh mục <Badge variant="secondary" className="ml-1">{relatedPosts.length}</Badge>
+          </button>
+        </div>
+      )}
+
+      {activeTab === 'info' ? (
+        <Card className="max-w-md mx-auto md:mx-0">
+          <form onSubmit={handleSubmit}>
+            <CardContent className="p-6 space-y-4">
+              <div className="space-y-2">
+                <Label>Tên danh mục <span className="text-red-500">*</span></Label>
+                <Input value={name} onChange={handleNameChange} required placeholder="Ví dụ: Công nghệ, Đời sống..." autoFocus />
+              </div>
+            </CardContent>
+            
+            <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-lg flex justify-end gap-3">
+               <Button type="button" variant="ghost" onClick={() => navigate('/post-categories')}>Hủy bỏ</Button>
+               <Button type="submit" className="bg-accent">{isEdit ? 'Lưu thay đổi' : 'Tạo danh mục'}</Button>
+            </div>
+          </form>
+        </Card>
+      ) : (
+        /* Relationship Manager Tab */
+        <Card>
+          <Table>
+            <TableHeader>
+               <TableRow>
+                 <TableHead>Hình ảnh</TableHead>
+                 <TableHead>Tiêu đề bài viết</TableHead>
+                 <TableHead>Ngày tạo</TableHead>
+                 <TableHead className="text-right">Hành động</TableHead>
+               </TableRow>
+            </TableHeader>
+            <TableBody>
+              {relatedPosts.map(post => (
+                <TableRow key={post.id}>
+                  <TableCell><img src={post.thumbnail} className="w-10 h-8 object-cover rounded" alt="" /></TableCell>
+                  <TableCell className="font-medium">{post.title}</TableCell>
+                  <TableCell className="text-slate-500 text-xs">{new Date(post.created).toLocaleDateString('vi-VN')}</TableCell>
+                  <TableCell className="text-right">
+                     <Link to={`/posts/${post.id}/edit`}>
+                        <Button variant="ghost" size="sm" className="h-8">Sửa</Button>
+                     </Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {relatedPosts.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center py-8 text-slate-500">
+                    Chưa có bài viết nào trong danh mục này.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+// --- PRODUCT CATEGORIES MANAGEMENT ---
+const ProductCategoriesList = () => {
+  const [categories, setCategories] = useState(mockCategories);
+
+  const handleDelete = (id: string) => {
+    if (confirm('Xóa danh mục này?')) {
+      setCategories(prev => prev.filter(c => c.id !== id));
+      toast.success('Đã xóa danh mục');
+    }
+  };
+
+  const openFrontend = (slug: string) => {
+    window.open(`https://example.com/shop/category/${slug}`, '_blank');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">Danh mục sản phẩm</h1>
+           <p className="text-sm text-slate-500">Tổ chức cây thư mục cho cửa hàng</p>
+        </div>
+        <Link to="/categories/create"><Button className="gap-2"><Plus size={16}/> Thêm danh mục</Button></Link>
+      </div>
+      
+      <Card>
+        <div className="p-4 border-b border-slate-100 flex gap-4">
+          <Input placeholder="Tìm kiếm danh mục..." className="max-w-xs" />
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Tên danh mục</TableHead>
+              <TableHead className="text-center">Số sản phẩm</TableHead>
+              <TableHead className="text-right">Hành động</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {categories.map(cat => (
+              <TableRow key={cat.id}>
+                <TableCell className="font-medium">{cat.name}</TableCell>
+                <TableCell className="text-center"><Badge variant="secondary">{cat.count}</Badge></TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                     <Button 
+                      variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" 
+                      title="Xem trên web"
+                      onClick={() => openFrontend(cat.slug)}
+                    >
+                      <ExternalLink size={16}/>
+                    </Button>
+                    <Link to={`/categories/${cat.id}/edit`}>
+                      <Button variant="ghost" size="icon"><Edit size={16}/></Button>
+                    </Link>
+                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}>
+                      <Trash2 size={16}/>
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+const ProductCategoryForm = ({ isEdit = false }) => {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const currentCategory = isEdit ? mockCategories.find(c => c.id === id) : null;
+  
+  const [activeTab, setActiveTab] = useState('info'); // info | products
+  const [name, setName] = useState(currentCategory?.name || '');
+  const [parent, setParent] = useState(currentCategory?.parent || '');
+  const [slug, setSlug] = useState(currentCategory?.slug || '');
+
+  // Relationship Manager: Filter products belonging to this category
+  const relatedProducts = isEdit && currentCategory
+    ? mockProducts.filter(p => p.category === currentCategory.name)
+    : [];
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setName(val);
+    if (!isEdit) {
+       const generatedSlug = val.toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[đĐ]/g, "d")
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/\s+/g, '-');
+      setSlug(generatedSlug);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Saving product category:", { name, slug, parent }); 
+    toast.success(isEdit ? "Đã cập nhật danh mục" : "Đã tạo danh mục mới");
+    navigate('/categories');
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-20">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'}</h1>
+           <Link to="/categories" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
+        </div>
+         {isEdit && (
+          <Button variant="outline" className="gap-2" onClick={() => window.open(`https://example.com/shop/category/${slug}`, '_blank')}>
+            <ExternalLink size={16}/> Xem trên web
+          </Button>
+        )}
+      </div>
+
+       {isEdit && (
+        <div className="flex border-b border-slate-200">
+          <button
+            onClick={() => setActiveTab('info')}
+            className={cn(
+              "px-6 py-3 text-sm font-medium border-b-2 transition-colors",
+              activeTab === 'info' ? "border-accent text-accent" : "border-transparent text-slate-500 hover:text-slate-700"
+            )}
+          >
+            Thông tin chung
+          </button>
+          <button
+            onClick={() => setActiveTab('products')}
+            className={cn(
+              "px-6 py-3 text-sm font-medium border-b-2 transition-colors",
+              activeTab === 'products' ? "border-accent text-accent" : "border-transparent text-slate-500 hover:text-slate-700"
+            )}
+          >
+            Sản phẩm thuộc danh mục <Badge variant="secondary" className="ml-1">{relatedProducts.length}</Badge>
+          </button>
+        </div>
+      )}
+
+      {activeTab === 'info' ? (
+        <Card className="max-w-md mx-auto md:mx-0">
+          <form onSubmit={handleSubmit}>
+            <CardContent className="p-6 space-y-4">
+              <div className="space-y-2">
+                <Label>Tên danh mục <span className="text-red-500">*</span></Label>
+                <Input value={name} onChange={handleNameChange} required placeholder="Ví dụ: Điện thoại, Áo sơ mi..." autoFocus />
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Danh mục cha</Label>
+                <select 
+                  value={parent}
+                  onChange={(e) => setParent(e.target.value)}
+                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                >
+                  <option value="">-- Không có (Danh mục gốc) --</option>
+                  {mockCategories.filter(c => c.id !== id).map(cat => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+            </CardContent>
+            
+            <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-lg flex justify-end gap-3">
+              <Button type="button" variant="ghost" onClick={() => navigate('/categories')}>Hủy bỏ</Button>
+              <Button type="submit" className="bg-accent">{isEdit ? 'Lưu thay đổi' : 'Tạo danh mục'}</Button>
+            </div>
+          </form>
+        </Card>
+      ) : (
+         /* Relationship Manager Tab for Products */
+        <Card>
+          <Table>
+            <TableHeader>
+               <TableRow>
+                 <TableHead>Hình ảnh</TableHead>
+                 <TableHead>Tên sản phẩm</TableHead>
+                 <TableHead>Giá bán</TableHead>
+                 <TableHead>Kho</TableHead>
+                 <TableHead className="text-right">Hành động</TableHead>
+               </TableRow>
+            </TableHeader>
+            <TableBody>
+              {relatedProducts.map(prod => (
+                <TableRow key={prod.id}>
+                  <TableCell><img src={prod.image} className="w-10 h-10 object-cover rounded bg-slate-100" alt="" /></TableCell>
+                  <TableCell className="font-medium">{prod.name}</TableCell>
+                  <TableCell>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(prod.price)}</TableCell>
+                  <TableCell>{prod.stock}</TableCell>
+                  <TableCell className="text-right">
+                     <Link to={`/products/${prod.id}/edit`}>
+                        <Button variant="ghost" size="sm" className="h-8">Sửa</Button>
+                     </Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {relatedProducts.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8 text-slate-500">
+                    Chưa có sản phẩm nào trong danh mục này.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+// --- COMMENTS MANAGEMENT (SIMPLIFIED - KISS) ---
+const CommentsList = () => {
+  const [comments, setComments] = useState(mockComments);
+
+  const handleDelete = (id: string) => {
+    if(confirm('Xóa vĩnh viễn bình luận này?')) {
+       setComments(prev => prev.filter(c => c.id !== id));
+       toast.success('Đã xóa bình luận');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">Quản lý bình luận</h1>
+           <p className="text-sm text-slate-500">Xem danh sách bình luận mới nhất</p>
+        </div>
+      </div>
+
+      <Card>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[200px]">Người dùng</TableHead>
+              <TableHead>Nội dung</TableHead>
+              <TableHead className="w-[180px]">Bài viết / Sản phẩm</TableHead>
+              <TableHead className="w-[120px]">Thời gian</TableHead>
+              <TableHead className="text-right w-[80px]">Xóa</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {comments.map(comment => (
+              <TableRow key={comment.id}>
+                <TableCell>
+                   <div className="font-medium">{comment.author}</div>
+                   <div className="text-xs text-slate-400">IP: 192.168.1.1</div>
+                </TableCell>
+                <TableCell>
+                  <p className="text-sm text-slate-700">{comment.content}</p>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 truncate max-w-[180px]">
+                    <FileText size={12} /> {comment.target}
+                  </div>
+                </TableCell>
+                <TableCell className="text-xs text-slate-500">
+                  {new Date(comment.created).toLocaleString('vi-VN')}
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" title="Xóa" onClick={() => handleDelete(comment.id)}>
+                    <Trash2 size={16}/>
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+            {comments.length === 0 && (
+               <TableRow>
+                 <TableCell colSpan={5} className="h-24 text-center text-slate-500">Không có bình luận nào.</TableCell>
+               </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+
+// --- POSTS PAGES ---
+const PostsList = () => {
+  const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
+
+  const sortedPosts = React.useMemo(() => {
+    let sortableItems = [...mockPosts];
+    if (sortConfig.key) {
+      sortableItems.sort((a: any, b: any) => {
+        if (a[sortConfig.key!] < b[sortConfig.key!]) {
+          return sortConfig.direction === 'asc' ? -1 : 1;
+        }
+        if (a[sortConfig.key!] > b[sortConfig.key!]) {
+          return sortConfig.direction === 'asc' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+    return sortableItems;
+  }, [sortConfig]);
+
+  const handleSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const openFrontend = (id: string) => {
+    // Mock frontend URL
+    window.open(`https://example.com/post/${id}`, '_blank');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold text-slate-900">Quản lý bài viết</h1>
+        <Link to="/posts/create"><Button className="gap-2"><Plus size={16}/> Thêm mới</Button></Link>
+      </div>
+      <Card>
+        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4">
+          <Input placeholder="Tìm kiếm bài viết..." className="max-w-xs" />
+          <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <option>Tất cả trạng thái</option>
+            <option value="Published">Đã xuất bản</option>
+            <option value="Draft">Bản nháp</option>
+            <option value="Archived">Lưu trữ</option>
+          </select>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[80px]">Thumbnail</TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-slate-50 transition-colors select-none"
+                onClick={() => handleSort('title')}
+              >
+                <div className="flex items-center">
+                  Tiêu đề 
+                  <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === 'title' ? "text-slate-900" : "text-slate-300")} />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-slate-50 transition-colors select-none"
+                onClick={() => handleSort('category')}
+              >
+                 <div className="flex items-center">
+                  Danh mục
+                  <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === 'category' ? "text-slate-900" : "text-slate-300")} />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-slate-50 transition-colors select-none"
+                onClick={() => handleSort('status')}
+              >
+                 <div className="flex items-center">
+                  Trạng thái
+                  <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === 'status' ? "text-slate-900" : "text-slate-300")} />
+                </div>
+              </TableHead>
+              <TableHead className="text-right">Hành động</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sortedPosts.map(post => (
+              <TableRow key={post.id}>
+                <TableCell><img src={post.thumbnail} className="w-12 h-8 object-cover rounded" alt="" /></TableCell>
+                <TableCell className="font-medium max-w-[300px] truncate">{post.title}</TableCell>
+                <TableCell>{post.category}</TableCell>
+                <TableCell>
+                  <Badge variant={post.status === 'Published' ? 'success' : 'secondary'}>
+                    {post.status === 'Published' ? 'Đã xuất bản' : post.status === 'Draft' ? 'Bản nháp' : 'Lưu trữ'}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button 
+                      variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" 
+                      title="Xem bài viết"
+                      onClick={() => openFrontend(post.id)}
+                    >
+                      <ExternalLink size={16}/>
+                    </Button>
+                    <Link to={`/posts/${post.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
+                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600"><Trash2 size={16}/></Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+const PostForm = ({ isEdit = false }) => {
+  const navigate = useNavigate();
+  const [content, setContent] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Submitting content:", content); // For debug
+    toast.success(isEdit ? "Cập nhật bài viết thành công" : "Tạo bài viết mới thành công");
+    navigate('/posts');
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 pb-20">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Chỉnh sửa bài viết' : 'Thêm bài viết mới'}</h1>
+           <div className="text-sm text-slate-500 mt-1">{isEdit ? 'Cập nhật nội dung bài viết hiện có' : 'Tạo nội dung mới cho website'}</div>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardContent className="p-6 space-y-4">
+              <div className="space-y-2">
+                <Label>Tiêu đề</Label>
+                <Input defaultValue={isEdit ? mockPosts[0].title : ''} required />
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Nội dung</Label>
+                <LexicalEditor initialContent={content} onChange={setContent} />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+        
+        <div className="space-y-6">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Xuất bản</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Trạng thái</Label>
+                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                  <option value="Published">Đã xuất bản</option>
+                  <option value="Draft">Bản nháp</option>
+                  <option value="Archived">Lưu trữ</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label>Danh mục</Label>
+                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                  {mockPostCategories.map(cat => (
+                     <option key={cat.id} value={cat.name}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader><CardTitle className="text-base">Ảnh đại diện</CardTitle></CardHeader>
+            <CardContent>
+               <div className="border-2 border-dashed border-slate-200 rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors">
+                  <Upload size={24} className="text-slate-400 mb-2"/>
+                  <span className="text-sm text-slate-500">Kéo thả hoặc click để tải lên</span>
+               </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div className="fixed bottom-0 left-0 lg:left-[260px] right-0 p-4 bg-white border-t border-slate-200 flex justify-between items-center z-10">
+        <Button type="button" variant="ghost" onClick={() => navigate('/posts')}>Hủy bỏ</Button>
+        <div className="flex gap-2">
+          <Button type="button" variant="secondary">Lưu nháp</Button>
+          <Button type="submit" className="bg-accent hover:bg-accent/90">Đăng bài</Button>
+        </div>
+      </div>
+    </form>
+  )
+}
+
+// --- PRODUCT PAGES ---
+const ProductsList = () => {
+  const openFrontend = (id: string) => {
+    window.open(`https://example.com/product/${id}`, '_blank');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">Sản phẩm</h1>
+           <p className="text-sm text-slate-500">Quản lý kho hàng và thông tin sản phẩm</p>
+        </div>
+        <Link to="/products/create"><Button className="gap-2"><Plus size={16}/> Thêm sản phẩm</Button></Link>
+      </div>
+      <Card>
+        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4">
+          <Input placeholder="Tìm tên, SKU..." className="max-w-xs" />
+          <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+            <option>Tất cả danh mục</option>
+            {mockCategories.map(c => <option key={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Ảnh</TableHead>
+              <TableHead>Tên sản phẩm</TableHead>
+              <TableHead>SKU</TableHead>
+              <TableHead>Giá bán</TableHead>
+              <TableHead>Kho</TableHead>
+              <TableHead>Trạng thái</TableHead>
+              <TableHead className="text-right">Hành động</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {mockProducts.map(product => (
+              <TableRow key={product.id}>
+                <TableCell><img src={product.image} className="w-10 h-10 object-cover rounded bg-slate-100" alt="" /></TableCell>
+                <TableCell className="font-medium">{product.name}</TableCell>
+                <TableCell className="font-mono text-xs text-slate-500">{product.sku}</TableCell>
+                <TableCell>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price)}</TableCell>
+                <TableCell>{product.stock}</TableCell>
+                <TableCell>
+                  <Badge variant={product.status === 'Active' ? 'success' : 'secondary'}>
+                    {product.status === 'Active' ? 'Đang bán' : product.status === 'Draft' ? 'Bản nháp' : 'Lưu trữ'}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button 
+                      variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" 
+                      title="Xem trên web"
+                      onClick={() => openFrontend(product.id)}
+                    >
+                      <ExternalLink size={16}/>
+                    </Button>
+                    <Link to={`/products/${product.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
+                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600"><Trash2 size={16}/></Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+const ProductForm = ({ isEdit = false }) => {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const currentProduct = isEdit ? mockProducts.find(p => p.id === id) : null;
+  const [activeTab, setActiveTab] = useState('general');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    toast.success(isEdit ? "Đã cập nhật sản phẩm" : "Đã tạo sản phẩm mới");
+    navigate('/products');
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 pb-20">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}</h1>
+           <div className="text-sm text-slate-500 mt-1">{isEdit ? `Cập nhật thông tin: ${currentProduct?.name}` : 'Tạo mới sản phẩm vào kho hàng'}</div>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white border-b border-slate-200 sticky top-16 z-10 flex gap-6 px-4">
+             {['general', 'pricing', 'images'].map(tab => (
+               <button 
+                 key={tab}
+                 type="button"
+                 onClick={() => setActiveTab(tab)}
+                 className={cn(
+                   "py-3 text-sm font-medium border-b-2 transition-colors capitalize",
+                   activeTab === tab ? "border-accent text-accent" : "border-transparent text-slate-500 hover:text-slate-800"
+                 )}
+               >
+                 {tab === 'general' ? 'Thông tin chung' : tab === 'pricing' ? 'Giá & Kho' : 'Hình ảnh'}
+               </button>
+             ))}
+          </div>
+
+          <div className="space-y-6">
+             {activeTab === 'general' && (
+                <Card>
+                  <CardContent className="p-6 space-y-4">
+                    <div className="space-y-2">
+                      <Label>Tên sản phẩm</Label>
+                      <Input defaultValue={currentProduct?.name} required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Mã SKU</Label>
+                      <Input defaultValue={currentProduct?.sku} placeholder="VD: SKU-12345" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Mô tả chi tiết</Label>
+                      <LexicalEditor initialContent={currentProduct?.description} />
+                    </div>
+                  </CardContent>
+                </Card>
+             )}
+
+             {activeTab === 'pricing' && (
+                <Card>
+                  <CardContent className="p-6 space-y-6">
+                    <div className="grid grid-cols-2 gap-6">
+                       <div className="space-y-2">
+                          <Label>Giá bán (VNĐ)</Label>
+                          <Input type="number" defaultValue={currentProduct?.price} required />
+                       </div>
+                       <div className="space-y-2">
+                          <Label>Giá khuyến mãi (VNĐ)</Label>
+                          <Input type="number" defaultValue={currentProduct?.salePrice} placeholder="Nhập 0 nếu không giảm" />
+                       </div>
+                       <div className="space-y-2">
+                          <Label>Số lượng tồn kho</Label>
+                          <Input type="number" defaultValue={currentProduct?.stock} />
+                       </div>
+                    </div>
+                  </CardContent>
+                </Card>
+             )}
+
+             {activeTab === 'images' && (
+                <Card>
+                   <CardContent className="p-6">
+                      <div className="grid grid-cols-4 gap-4 mb-4">
+                         {[1,2,3,4].map(i => (
+                           <div key={i} className="aspect-square bg-slate-100 rounded-lg border border-slate-200 flex items-center justify-center relative group">
+                              {i === 1 && currentProduct?.image ? (
+                                <img src={currentProduct.image} className="w-full h-full object-cover rounded-lg" alt="" />
+                              ) : (
+                                <span className="text-xs text-slate-400">Ảnh {i}</span>
+                              )}
+                              {i === 1 && (
+                                <div className="absolute top-1 right-1 bg-green-500 text-white text-[10px] px-1.5 py-0.5 rounded">Cover</div>
+                              )}
+                           </div>
+                         ))}
+                      </div>
+                      <div className="border-2 border-dashed border-slate-200 rounded-lg p-8 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors">
+                        <Upload size={32} className="text-slate-400 mb-2"/>
+                        <span className="text-sm font-medium text-slate-600">Tải ảnh lên</span>
+                        <span className="text-xs text-slate-400 mt-1">PNG, JPG tối đa 5MB</span>
+                     </div>
+                   </CardContent>
+                </Card>
+             )}
+          </div>
+        </div>
+        
+        <div className="space-y-6">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Phân loại</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Trạng thái</Label>
+                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                  <option value="Active">Đang bán</option>
+                  <option value="Draft">Bản nháp</option>
+                  <option value="Archived">Ngừng kinh doanh</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label>Danh mục sản phẩm</Label>
+                <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                  {mockCategories.map(cat => (
+                     <option key={cat.id} value={cat.name}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                 <Label>Tags</Label>
+                 <Input placeholder="Nhập tag và nhấn Enter" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div className="fixed bottom-0 left-0 lg:left-[260px] right-0 p-4 bg-white border-t border-slate-200 flex justify-between items-center z-10">
+        <Button type="button" variant="ghost" onClick={() => navigate('/products')}>Hủy bỏ</Button>
+        <div className="flex gap-2">
+          <Button type="submit" className="bg-accent hover:bg-accent/90">{isEdit ? 'Lưu thay đổi' : 'Tạo sản phẩm'}</Button>
+        </div>
+      </div>
+    </form>
+  )
+}
+
+// --- CUSTOMERS MANAGEMENT ---
+const CustomersList = () => {
+  const [customers, setCustomers] = useState(mockCustomers);
+
+  const handleDelete = (id: string) => {
+    if (confirm('Xóa khách hàng này?')) {
+      setCustomers(prev => prev.filter(c => c.id !== id));
+      toast.success('Đã xóa khách hàng');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+         <div>
+           <h1 className="text-2xl font-bold text-slate-900">Khách hàng</h1>
+           <p className="text-sm text-slate-500">Danh sách người dùng và lịch sử mua hàng</p>
+         </div>
+         <Link to="/customers/create"><Button className="gap-2"><Plus size={16}/> Thêm mới</Button></Link>
+      </div>
+
+      <Card>
+        <div className="p-4 border-b border-slate-100 flex gap-4">
+          <Input placeholder="Tìm theo tên, email, sđt..." className="max-w-xs" />
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Khách hàng</TableHead>
+              <TableHead>Liên hệ</TableHead>
+              <TableHead className="text-center">Đơn hàng</TableHead>
+              <TableHead className="text-right">Tổng chi tiêu</TableHead>
+              <TableHead className="text-center">Trạng thái</TableHead>
+              <TableHead className="text-right">Hành động</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {customers.map(cus => (
+               <TableRow key={cus.id}>
+                  <TableCell>
+                     <div className="flex items-center gap-3">
+                        <img src={cus.avatar} className="w-9 h-9 rounded-full object-cover" alt="" />
+                        <div>
+                           <div className="font-medium">{cus.name}</div>
+                           <div className="text-xs text-slate-500">Tham gia: {new Date(cus.joined).toLocaleDateString()}</div>
+                        </div>
+                     </div>
+                  </TableCell>
+                  <TableCell>
+                     <div className="text-sm">{cus.email}</div>
+                     <div className="text-xs text-slate-500">{cus.phone}</div>
+                  </TableCell>
+                  <TableCell className="text-center"><Badge variant="secondary">{cus.ordersCount}</Badge></TableCell>
+                  <TableCell className="text-right font-medium">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(cus.totalSpent)}</TableCell>
+                  <TableCell className="text-center">
+                     <Badge variant={cus.status === 'Active' ? 'success' : 'secondary'}>{cus.status === 'Active' ? 'Hoạt động' : 'Đã khóa'}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                     <div className="flex justify-end gap-2">
+                       <Link to={`/customers/${cus.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
+                       <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cus.id)}><Trash2 size={16}/></Button>
+                     </div>
+                  </TableCell>
+               </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+const CustomerForm = ({ isEdit = false }) => {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const customer = isEdit ? mockCustomers.find(c => c.id === id) : null;
+  const customerOrders = isEdit ? mockOrders.filter(o => o.customerId === id) : [];
+  const [activeTab, setActiveTab] = useState('profile');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    toast.success("Đã lưu thông tin khách hàng");
+    navigate('/customers');
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-20">
+       <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Thông tin khách hàng' : 'Thêm khách hàng'}</h1>
+           <Link to="/customers" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
+        </div>
+      </div>
+
+      <div className="flex flex-col md:flex-row gap-6">
+         {/* Sidebar Profile Card */}
+         <div className="w-full md:w-1/3 space-y-6">
+            <Card>
+               <CardContent className="p-6 flex flex-col items-center text-center">
+                  <div className="w-24 h-24 rounded-full bg-slate-100 mb-4 overflow-hidden">
+                     {customer?.avatar ? <img src={customer.avatar} className="w-full h-full object-cover" /> : <UserIcon className="w-full h-full p-6 text-slate-300"/>}
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900">{customer?.name || 'Khách hàng mới'}</h3>
+                  <p className="text-slate-500 text-sm mb-4">{customer?.email || 'email@example.com'}</p>
+                  
+                  {isEdit && (
+                     <div className="grid grid-cols-2 gap-4 w-full border-t border-slate-100 pt-4">
+                        <div>
+                           <div className="text-xl font-bold text-slate-900">{customer?.ordersCount}</div>
+                           <div className="text-xs text-slate-500">Đơn hàng</div>
+                        </div>
+                        <div>
+                           <div className="text-xl font-bold text-slate-900">{new Intl.NumberFormat('vi-VN', {notation: "compact"}).format(customer?.totalSpent || 0)}</div>
+                           <div className="text-xs text-slate-500">Chi tiêu</div>
+                        </div>
+                     </div>
+                  )}
+               </CardContent>
+            </Card>
+
+            <Card>
+               <CardHeader><CardTitle className="text-base">Ghi chú</CardTitle></CardHeader>
+               <CardContent>
+                  <textarea className="w-full h-32 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50" defaultValue={customer?.notes}></textarea>
+               </CardContent>
+            </Card>
+         </div>
+
+         {/* Main Content */}
+         <div className="flex-1">
+            <div className="flex border-b border-slate-200 mb-6">
+               <button onClick={() => setActiveTab('profile')} className={cn("px-6 py-3 text-sm font-medium border-b-2 transition-colors", activeTab === 'profile' ? "border-accent text-accent" : "border-transparent text-slate-500")}>Hồ sơ & Địa chỉ</button>
+               {isEdit && <button onClick={() => setActiveTab('orders')} className={cn("px-6 py-3 text-sm font-medium border-b-2 transition-colors", activeTab === 'orders' ? "border-accent text-accent" : "border-transparent text-slate-500")}>Lịch sử mua hàng</button>}
+            </div>
+
+            {activeTab === 'profile' && (
+               <Card>
+                  <form onSubmit={handleSubmit}>
+                     <CardContent className="p-6 space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                           <div className="space-y-2">
+                              <Label>Họ và tên</Label>
+                              <Input defaultValue={customer?.name} required />
+                           </div>
+                           <div className="space-y-2">
+                              <Label>Số điện thoại</Label>
+                              <Input defaultValue={customer?.phone} required />
+                           </div>
+                        </div>
+                        <div className="space-y-2">
+                           <Label>Email</Label>
+                           <Input type="email" defaultValue={customer?.email} required />
+                        </div>
+                        <div className="space-y-2">
+                           <Label>Địa chỉ</Label>
+                           <Input defaultValue={customer?.address} placeholder="Số nhà, tên đường..." />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                           <div className="space-y-2">
+                              <Label>Thành phố / Tỉnh</Label>
+                              <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                                 <option>Hà Nội</option>
+                                 <option>Hồ Chí Minh</option>
+                                 <option>Đà Nẵng</option>
+                              </select>
+                           </div>
+                           <div className="space-y-2">
+                              <Label>Trạng thái</Label>
+                              <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                                 <option value="Active">Hoạt động</option>
+                                 <option value="Inactive">Bị khóa</option>
+                              </select>
+                           </div>
+                        </div>
+                        <div className="pt-4 flex justify-end">
+                           <Button type="submit" className="bg-accent">Lưu thay đổi</Button>
+                        </div>
+                     </CardContent>
+                  </form>
+               </Card>
+            )}
+
+            {activeTab === 'orders' && (
+               <Card>
+                  <Table>
+                     <TableHeader>
+                        <TableRow>
+                           <TableHead>Mã đơn</TableHead>
+                           <TableHead>Ngày đặt</TableHead>
+                           <TableHead>Tổng tiền</TableHead>
+                           <TableHead>Trạng thái</TableHead>
+                        </TableRow>
+                     </TableHeader>
+                     <TableBody>
+                        {customerOrders.map(order => (
+                           <TableRow key={order.id}>
+                              <TableCell className="font-medium text-accent cursor-pointer hover:underline">{order.id}</TableCell>
+                              <TableCell className="text-slate-500 text-xs">{new Date(order.date).toLocaleDateString()}</TableCell>
+                              <TableCell>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.total)}</TableCell>
+                              <TableCell>
+                                 <Badge variant={order.status === 'Completed' ? 'success' : order.status === 'Cancelled' ? 'destructive' : 'warning'}>
+                                    {order.status}
+                                 </Badge>
+                              </TableCell>
+                           </TableRow>
+                        ))}
+                        {customerOrders.length === 0 && (
+                           <TableRow><TableCell colSpan={4} className="text-center py-6 text-slate-500">Chưa có đơn hàng nào.</TableCell></TableRow>
+                        )}
+                     </TableBody>
+                  </Table>
+               </Card>
+            )}
+         </div>
+      </div>
+    </div>
+  );
+};
+
+// --- USERS & ROLES MANAGEMENT ---
+const UsersList = () => {
+   const [users, setUsers] = useState(mockUsers);
+
+   const handleDelete = (id: string) => {
+      if(confirm('Bạn có chắc muốn xóa người dùng này?')) {
+         setUsers(prev => prev.filter(u => u.id !== id));
+         toast.success("Đã xóa người dùng");
+      }
+   };
+
+   return (
+      <div className="space-y-6">
+         <div className="flex justify-between items-center">
+            <div>
+               <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
+               <p className="text-sm text-slate-500">Quản lý tài khoản truy cập vào Admin</p>
+            </div>
+            <Link to="/users/create"><Button className="gap-2"><Plus size={16}/> Thêm User</Button></Link>
+         </div>
+
+         <Card>
+            <div className="p-4 border-b border-slate-100 flex gap-4">
+               <Input placeholder="Tìm kiếm theo tên, email..." className="max-w-xs" />
+               <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                  <option value="">Tất cả vai trò</option>
+                  {mockRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+               </select>
+            </div>
+            <Table>
+               <TableHeader>
+                  <TableRow>
+                     <TableHead>Người dùng</TableHead>
+                     <TableHead>Vai trò</TableHead>
+                     <TableHead>Trạng thái</TableHead>
+                     <TableHead>Đăng nhập cuối</TableHead>
+                     <TableHead className="text-right">Hành động</TableHead>
+                  </TableRow>
+               </TableHeader>
+               <TableBody>
+                  {users.map(user => (
+                     <TableRow key={user.id}>
+                        <TableCell>
+                           <div className="flex items-center gap-3">
+                              <img src={user.avatar} className="w-9 h-9 rounded-full object-cover" />
+                              <div>
+                                 <div className="font-medium">{user.name}</div>
+                                 <div className="text-xs text-slate-500">{user.email}</div>
+                              </div>
+                           </div>
+                        </TableCell>
+                        <TableCell>
+                           <Badge variant={user.roleId === 'ROLE-ADMIN' ? 'default' : 'secondary'} className={user.roleId === 'ROLE-ADMIN' ? 'bg-purple-600' : ''}>
+                              {user.role}
+                           </Badge>
+                        </TableCell>
+                        <TableCell>
+                           <Badge variant={user.status === 'Active' ? 'success' : 'destructive'}>
+                              {user.status === 'Active' ? 'Hoạt động' : 'Đã khóa'}
+                           </Badge>
+                        </TableCell>
+                        <TableCell className="text-slate-500 text-sm">{user.lastLogin}</TableCell>
+                        <TableCell className="text-right">
+                           <div className="flex justify-end gap-2">
+                              <Link to={`/users/${user.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
+                              <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(user.id)}><Trash2 size={16}/></Button>
+                           </div>
+                        </TableCell>
+                     </TableRow>
+                  ))}
+               </TableBody>
+            </Table>
+         </Card>
+      </div>
+   )
+}
+
+const UserForm = ({ isEdit = false }) => {
+   const navigate = useNavigate();
+   const { id } = useParams();
+   const currentUser = isEdit ? mockUsers.find(u => u.id === id) : null;
+   
+   const handleSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      toast.success(isEdit ? "Đã cập nhật người dùng" : "Đã tạo người dùng mới");
+      navigate('/users');
+   }
+
+   return (
+      <div className="max-w-2xl mx-auto space-y-6 pb-20">
+         <div className="flex justify-between items-center">
+            <div>
+               <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Sửa thông tin User' : 'Thêm User mới'}</h1>
+               <Link to="/users" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
+            </div>
+         </div>
+
+         <Card>
+            <form onSubmit={handleSubmit}>
+               <CardContent className="p-6 space-y-6">
+                  <div className="flex items-center gap-6">
+                     <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center border-2 border-dashed border-slate-300 cursor-pointer hover:bg-slate-50 relative group overflow-hidden">
+                        {currentUser?.avatar ? <img src={currentUser.avatar} className="w-full h-full object-cover" /> : <Upload className="text-slate-400" />}
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs">Upload</div>
+                     </div>
+                     <div className="flex-1 space-y-1">
+                        <Label>Họ và tên</Label>
+                        <Input defaultValue={currentUser?.name} required />
+                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label>Email</Label>
+                        <Input type="email" defaultValue={currentUser?.email} required />
+                     </div>
+                     <div className="space-y-2">
+                        <Label>Số điện thoại</Label>
+                        <Input defaultValue={currentUser?.phone} />
+                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label>Vai trò</Label>
+                        <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue={currentUser?.roleId}>
+                           {mockRoles.map(r => (
+                              <option key={r.id} value={r.id}>{r.name}</option>
+                           ))}
+                        </select>
+                     </div>
+                     <div className="space-y-2">
+                        <Label>Trạng thái</Label>
+                        <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" defaultValue={currentUser?.status}>
+                           <option value="Active">Hoạt động</option>
+                           <option value="Inactive">Tạm khóa</option>
+                           <option value="Banned">Cấm vĩnh viễn</option>
+                        </select>
+                     </div>
+                  </div>
+
+                  <div className="space-y-2 pt-4 border-t border-slate-100">
+                     <Label>Mật khẩu {isEdit && <span className="text-xs font-normal text-slate-500">(Để trống nếu không đổi)</span>}</Label>
+                     <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                        <Input type="password" className="pl-10" placeholder="••••••••" required={!isEdit} />
+                     </div>
+                  </div>
+
+                  <div className="flex justify-end pt-4">
+                     <Button type="submit" className="bg-accent">{isEdit ? 'Lưu thay đổi' : 'Tạo tài khoản'}</Button>
+                  </div>
+               </CardContent>
+            </form>
+         </Card>
+      </div>
+   )
+}
+
+const RolesList = () => {
+   const [roles, setRoles] = useState(mockRoles);
+
+   return (
+      <div className="space-y-6">
+         <div className="flex justify-between items-center">
+            <div>
+               <h1 className="text-2xl font-bold text-slate-900">Phân quyền vai trò</h1>
+               <p className="text-sm text-slate-500">Định nghĩa quyền truy cập cho từng nhóm người dùng</p>
+            </div>
+            <Link to="/roles/create"><Button className="gap-2"><Plus size={16}/> Thêm vai trò</Button></Link>
+         </div>
+
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {roles.map(role => (
+               <Card key={role.id} className="relative overflow-hidden hover:shadow-md transition-shadow">
+                  <div className="absolute top-0 left-0 w-1 h-full bg-accent"></div>
+                  <CardHeader>
+                     <div className="flex justify-between items-start">
+                        <div>
+                           <CardTitle className="text-lg flex items-center gap-2">
+                              {role.name}
+                              {role.isSystem && <span title="System Role"><Shield size={14} className="text-blue-500" /></span>}
+                           </CardTitle>
+                           <p className="text-sm text-slate-500 mt-1">{role.description}</p>
+                        </div>
+                        <div className="flex gap-2">
+                           <Link to={`/roles/${role.id}/edit`}><Button variant="ghost" size="icon" className="h-8 w-8"><Edit size={16}/></Button></Link>
+                           {!role.isSystem && <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500"><Trash2 size={16}/></Button>}
+                        </div>
+                     </div>
+                  </CardHeader>
+                  <CardContent>
+                     <div className="flex items-center gap-4 text-sm mt-2">
+                        <div className="flex -space-x-2">
+                           {[...Array(Math.min(role.usersCount, 4))].map((_, i) => (
+                              <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-slate-200 flex items-center justify-center text-xs font-medium text-slate-500">U{i+1}</div>
+                           ))}
+                           {role.usersCount > 4 && <div className="w-8 h-8 rounded-full border-2 border-white bg-slate-100 flex items-center justify-center text-xs text-slate-500">+{role.usersCount - 4}</div>}
+                        </div>
+                        <span className="text-slate-500">{role.usersCount} người dùng</span>
+                     </div>
+                  </CardContent>
+               </Card>
+            ))}
+         </div>
+      </div>
+   )
+}
+
+const RoleForm = ({ isEdit = false }) => {
+   const navigate = useNavigate();
+   const { id } = useParams();
+   const currentRole = isEdit ? mockRoles.find(r => r.id === id) : null;
+   const [permissions, setPermissions] = useState<Record<string, string[]>>(currentRole?.permissions || {});
+
+   const resources = [
+      { key: 'posts', label: 'Bài viết' },
+      { key: 'products', label: 'Sản phẩm' },
+      { key: 'orders', label: 'Đơn hàng' },
+      { key: 'customers', label: 'Khách hàng' },
+      { key: 'users', label: 'Người dùng' },
+      { key: 'settings', label: 'Cấu hình' },
+   ];
+   const actions = [
+      { key: 'view', label: 'Xem' },
+      { key: 'create', label: 'Thêm' },
+      { key: 'edit', label: 'Sửa' },
+      { key: 'delete', label: 'Xóa' },
+   ];
+
+   const togglePermission = (res: string, action: string) => {
+      setPermissions(prev => {
+         const resPerms = prev[res] || [];
+         if (resPerms.includes(action)) {
+            return { ...prev, [res]: resPerms.filter(a => a !== action) };
+         } else {
+            return { ...prev, [res]: [...resPerms, action] };
+         }
+      });
+   };
+
+   const toggleAll = (res: string) => {
+      setPermissions(prev => {
+         const resPerms = prev[res] || [];
+         if (resPerms.length === actions.length) {
+            return { ...prev, [res]: [] }; // Uncheck all
+         } else {
+            return { ...prev, [res]: actions.map(a => a.key) }; // Check all
+         }
+      });
+   };
+
+   return (
+      <div className="max-w-4xl mx-auto space-y-6 pb-20">
+         <div className="flex justify-between items-center">
+            <div>
+               <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Cập nhật vai trò' : 'Tạo vai trò mới'}</h1>
+               <Link to="/roles" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
+            </div>
+         </div>
+
+         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="space-y-6">
+               <Card>
+                  <CardHeader><CardTitle className="text-base">Thông tin vai trò</CardTitle></CardHeader>
+                  <CardContent className="space-y-4">
+                     <div className="space-y-2">
+                        <Label>Tên vai trò <span className="text-red-500">*</span></Label>
+                        <Input defaultValue={currentRole?.name} required />
+                     </div>
+                     <div className="space-y-2">
+                        <Label>Mô tả</Label>
+                        <textarea className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50" defaultValue={currentRole?.description}></textarea>
+                     </div>
+                  </CardContent>
+               </Card>
+            </div>
+
+            <div className="lg:col-span-2">
+               <Card>
+                  <CardHeader><CardTitle className="text-base">Phân quyền chi tiết (Permission Matrix)</CardTitle></CardHeader>
+                  <Table>
+                     <TableHeader>
+                        <TableRow>
+                           <TableHead className="w-[180px]">Tài nguyên</TableHead>
+                           <TableHead className="text-center">Xem</TableHead>
+                           <TableHead className="text-center">Thêm</TableHead>
+                           <TableHead className="text-center">Sửa</TableHead>
+                           <TableHead className="text-center">Xóa</TableHead>
+                           <TableHead className="text-center">Tất cả</TableHead>
+                        </TableRow>
+                     </TableHeader>
+                     <TableBody>
+                        {resources.map(res => {
+                           const currentPerms = permissions[res.key] || [];
+                           const isAll = currentPerms.length === actions.length;
+                           return (
+                              <TableRow key={res.key}>
+                                 <TableCell className="font-medium">{res.label}</TableCell>
+                                 {actions.map(act => (
+                                    <TableCell key={act.key} className="text-center">
+                                       <input 
+                                          type="checkbox" 
+                                          className="w-4 h-4 rounded border-slate-300 text-accent focus:ring-accent"
+                                          checked={currentPerms.includes(act.key)}
+                                          onChange={() => togglePermission(res.key, act.key)}
+                                       />
+                                    </TableCell>
+                                 ))}
+                                 <TableCell className="text-center">
+                                    <input 
+                                       type="checkbox" 
+                                       className="w-4 h-4 rounded border-slate-300 text-accent focus:ring-accent"
+                                       checked={isAll}
+                                       onChange={() => toggleAll(res.key)}
+                                    />
+                                 </TableCell>
+                              </TableRow>
+                           )
+                        })}
+                     </TableBody>
+                  </Table>
+                  <div className="p-4 border-t border-slate-100 flex justify-end">
+                     <Button className="bg-accent" onClick={() => { toast.success("Đã lưu phân quyền"); navigate('/roles'); }}>
+                        Lưu cấu hình
+                     </Button>
+                  </div>
+               </Card>
+            </div>
+         </div>
+      </div>
+   )
+}
+
+// --- MENU MANAGEMENT (SIMPLIFIED - HEADER MENU ONLY) ---
+const MenuBuilder = () => {
+  // Hardcoded ID for Header Menu as requested
+  const MENU_ID = 'M1'; 
+  
+  // In a real app, we would fetch items by menuId
+  const [items, setItems] = useState<MenuItem[]>(mockMenuItems.filter(mi => mi.menuId === MENU_ID).sort((a,b) => a.order - b.order));
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+    // Set a transparent ghost image or default
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    if (draggedIndex === null || draggedIndex === dropIndex) return;
+
+    const newItems = [...items];
+    const draggedItem = newItems[draggedIndex];
+
+    // Remove from old position
+    newItems.splice(draggedIndex, 1);
+    // Insert at new position
+    newItems.splice(dropIndex, 0, draggedItem);
+
+    // Reassign order
+    const updatedItems = newItems.map((item, idx) => ({ ...item, order: idx + 1 }));
+    
+    setItems(updatedItems);
+    setDraggedIndex(null);
+  };
+
+  const handleMove = (index: number, direction: 'up' | 'down') => {
+    if ((direction === 'up' && index === 0) || (direction === 'down' && index === items.length - 1)) return;
+    
+    const newItems = [...items];
+    const swapIndex = direction === 'up' ? index - 1 : index + 1;
+    
+    // Swap order
+    const tempOrder = newItems[index].order;
+    newItems[index].order = newItems[swapIndex].order;
+    newItems[swapIndex].order = tempOrder;
+
+    // Swap elements
+    [newItems[index], newItems[swapIndex]] = [newItems[swapIndex], newItems[index]];
+    setItems(newItems);
+  };
+
+  const handleIndent = (index: number, direction: 'in' | 'out') => {
+    const newItems = [...items];
+    const item = newItems[index];
+    if (direction === 'in') {
+      if (item.depth < 2) item.depth += 1;
+    } else {
+      if (item.depth > 0) item.depth -= 1;
+    }
+    setItems(newItems);
+  };
+
+  const handleDelete = (index: number) => {
+    if(confirm('Xóa liên kết này?')) {
+      const newItems = items.filter((_, i) => i !== index);
+      setItems(newItems);
+    }
+  };
+
+  const handleAdd = () => {
+    const newItem: MenuItem = {
+      id: `NEW-${Date.now()}`,
+      menuId: MENU_ID,
+      label: 'Liên kết mới',
+      url: '/',
+      order: items.length + 1,
+      depth: 0
+    };
+    setItems([...items, newItem]);
+  };
+
+  const updateItem = (index: number, field: keyof MenuItem, value: string) => {
+    const newItems = [...items];
+    (newItems[index] as any)[field] = value;
+    setItems(newItems);
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-20">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">Header Menu</h1>
+           <p className="text-sm text-slate-500">Quản lý các liên kết hiển thị trên thanh điều hướng chính (Header)</p>
+        </div>
+        <Button className="gap-2 bg-accent" onClick={() => toast.success("Đã lưu menu thành công")}>
+            <Save size={16}/> Lưu thay đổi
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-4">
+          {items.map((item, index) => (
+            <div 
+              key={item.id} 
+              draggable
+              onDragStart={(e) => handleDragStart(e, index)}
+              onDragOver={(e) => handleDragOver(e, index)}
+              onDrop={(e) => handleDrop(e, index)}
+              className={cn(
+                "flex items-center gap-3 p-3 bg-white border rounded-lg shadow-sm group transition-all cursor-default",
+                item.depth === 1 ? "ml-8 border-l-4 border-l-accent/20" : "",
+                item.depth === 2 ? "ml-16 border-l-4 border-l-accent/40" : "border-slate-200",
+                draggedIndex === index ? "opacity-50 border-dashed border-slate-400" : ""
+              )}
+            >
+              <div className="flex flex-col gap-1 text-slate-300 cursor-move" title="Kéo để sắp xếp">
+                <button onClick={() => handleMove(index, 'up')} className="hover:text-accent disabled:opacity-30" disabled={index === 0}><ArrowUp size={14}/></button>
+                <GripVertical size={14} />
+                <button onClick={() => handleMove(index, 'down')} className="hover:text-accent disabled:opacity-30" disabled={index === items.length - 1}><ArrowDown size={14}/></button>
+              </div>
+              
+              <div className="flex-1 grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-500">Nhãn hiển thị</Label>
+                  <Input value={item.label} onChange={(e) => updateItem(index, 'label', e.target.value)} className="h-8 text-sm" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-500">Đường dẫn (URL)</Label>
+                  <Input value={item.url} onChange={(e) => updateItem(index, 'url', e.target.value)} className="h-8 text-sm font-mono text-xs" />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 border-l border-slate-100 pl-3">
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleIndent(index, 'out')} disabled={item.depth === 0} title="Thụt lề trái"><ChevronRight size={14} className="rotate-180"/></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleIndent(index, 'in')} disabled={item.depth >= 2} title="Thụt lề phải"><ChevronRight size={14}/></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:bg-red-50" onClick={() => handleDelete(index)}><Trash2 size={14}/></Button>
+              </div>
+            </div>
+          ))}
+
+          <Button variant="outline" className="w-full border-dashed" onClick={handleAdd}>
+            <Plus size={16} className="mr-2"/> Thêm liên kết mới
+          </Button>
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Hướng dẫn cấu trúc</CardTitle></CardHeader>
+            <CardContent className="text-sm text-slate-500 space-y-4">
+              <div className="p-3 bg-slate-50 rounded border border-slate-100">
+                 <p className="font-medium text-slate-900 mb-1">Cấp 1 (Root)</p>
+                 <p>Hiển thị trực tiếp trên thanh menu ngang.</p>
+              </div>
+              <div className="p-3 bg-slate-50 rounded border border-slate-100 ml-4">
+                 <p className="font-medium text-slate-900 mb-1">Cấp 2 (Dropdown)</p>
+                 <p>Hiển thị khi di chuột vào mục cấp 1.</p>
+              </div>
+              <div className="p-3 bg-slate-50 rounded border border-slate-100 ml-8">
+                 <p className="font-medium text-slate-900 mb-1">Cấp 3 (Sub-menu)</p>
+                 <p>Hiển thị khi di chuột vào mục cấp 2.</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- HOME PAGE BUILDER (NEW CRUD) ---
+
+const COMPONENT_TYPES = [
+  { value: 'Hero', label: 'Hero Banner', icon: LayoutTemplate, description: 'Banner chính đầu trang' },
+  { value: 'Stats', label: 'Thống kê', icon: AlertCircle, description: 'Số liệu nổi bật' },
+  { value: 'ProductList', label: 'Danh sách Sản phẩm', icon: Package, description: 'Sản phẩm theo danh mục' },
+  { value: 'ServiceList', label: 'Danh sách Dịch vụ', icon: Briefcase, description: 'Các dịch vụ cung cấp' },
+  { value: 'Blog', label: 'Tin tức / Blog', icon: FileText, description: 'Bài viết mới nhất' },
+  { value: 'Partners', label: 'Đối tác / Logos', icon: Users, description: 'Logo đối tác, khách hàng' },
+  { value: 'CTA', label: 'Kêu gọi hành động (CTA)', icon: MousePointerClick, description: 'Nút đăng ký, mua ngay' },
+  { value: 'FAQ', label: 'Câu hỏi thường gặp', icon: HelpCircle, description: 'Hỏi đáp' },
+  { value: 'About', label: 'Về chúng tôi', icon: UserIcon, description: 'Giới thiệu ngắn gọn' },
+  { value: 'Footer', label: 'Footer', icon: LayoutTemplate, description: 'Chân trang' },
+  { value: 'Services', label: 'Dịch vụ chi tiết', icon: Briefcase, description: 'Mô tả dịch vụ' },
+  { value: 'Benefits', label: 'Lợi ích', icon: Check, description: 'Tại sao chọn chúng tôi' },
+  { value: 'Testimonials', label: 'Đánh giá / Review', icon: Star, description: 'Ý kiến khách hàng' },
+  { value: 'TrustBadges', label: 'Chứng nhận', icon: Award, description: 'Giải thưởng, chứng chỉ' },
+  { value: 'Pricing', label: 'Bảng giá', icon: Tag, description: 'Các gói dịch vụ' },
+  { value: 'Gallery', label: 'Thư viện ảnh', icon: ImageIcon, description: 'Hình ảnh hoạt động' },
+  { value: 'CaseStudy', label: 'Dự án thực tế', icon: FileText, description: 'Case study tiêu biểu' },
+  { value: 'Career', label: 'Tuyển dụng', icon: Users, description: 'Vị trí đang tuyển' },
+  { value: 'Contact', label: 'Liên hệ', icon: Phone, description: 'Form liên hệ, bản đồ' },
+];
+
+const HomeComponentsList = () => {
+  const [components, setComponents] = useState(mockHomeComponents);
+
+  const handleDelete = (id: string) => {
+    if(confirm('Xóa component này khỏi trang chủ?')) {
+      setComponents(prev => prev.filter(c => c.id !== id));
+      toast.success("Đã xóa component");
+    }
+  };
+
+  const toggleActive = (id: string) => {
+    setComponents(prev => prev.map(c => c.id === id ? { ...c, active: !c.active } : c));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+           <h1 className="text-2xl font-bold text-slate-900">Giao diện Trang chủ</h1>
+           <p className="text-sm text-slate-500">Quản lý các khối nội dung hiển thị trên trang chủ</p>
+        </div>
+        <Link to="/home-components/create"><Button className="gap-2 bg-accent"><Plus size={16}/> Thêm Component</Button></Link>
+      </div>
+
+      <Card>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[50px]">TT</TableHead>
+              <TableHead>Tên Component</TableHead>
+              <TableHead>Loại</TableHead>
+              <TableHead className="text-center">Trạng thái</TableHead>
+              <TableHead className="text-right">Hành động</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {components.sort((a,b) => a.order - b.order).map((comp, index) => {
+              const TypeIcon = COMPONENT_TYPES.find(t => t.value === comp.type)?.icon || Grid;
+              return (
+                <TableRow key={comp.id}>
+                  <TableCell className="font-medium text-slate-500">{index + 1}</TableCell>
+                  <TableCell>
+                    <div className="font-medium">{comp.title}</div>
+                    <div className="text-xs text-slate-400 truncate max-w-[300px]">{comp.preview}</div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <div className="p-1 bg-slate-100 rounded">
+                        <TypeIcon size={14} className="text-slate-600"/>
+                      </div>
+                      <span className="text-sm">{comp.type}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div 
+                      className={cn("cursor-pointer inline-flex items-center justify-center rounded-full w-8 h-4 transition-colors", comp.active ? "bg-green-500" : "bg-slate-300")}
+                      onClick={() => toggleActive(comp.id)}
+                    >
+                      <div className={cn("w-3 h-3 bg-white rounded-full transition-transform", comp.active ? "translate-x-2" : "-translate-x-2")}></div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Link to={`/home-components/${comp.id}/edit`}>
+                        <Button variant="ghost" size="icon"><Edit size={16}/></Button>
+                      </Link>
+                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(comp.id)}>
+                        <Trash2 size={16}/>
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+};
+
+// Helper Component for Visual Layout Selection
+const LayoutOption = ({ value, label, current, onChange }: { value: string, label: string, current: string, onChange: (v: string) => void }) => (
+  <div 
+    onClick={() => onChange(value)}
+    className={cn(
+      "cursor-pointer border rounded-lg p-3 flex flex-col items-center gap-2 transition-all hover:bg-slate-50",
+      current === value ? "border-accent bg-accent/5 ring-1 ring-accent" : "border-slate-200"
+    )}
+  >
+     <div className="h-10 w-16 bg-white border border-slate-100 rounded shadow-sm flex items-center justify-center overflow-hidden">
+        {/* CSS representation of layouts */}
+        {value === 'split-left' && (
+          <div className="flex w-full h-full p-1 gap-1">
+             <div className="w-1/2 bg-slate-200 rounded-sm"></div>
+             <div className="w-1/2 flex flex-col gap-1 justify-center">
+                <div className="w-full h-1 bg-slate-300 rounded-sm"></div>
+                <div className="w-3/4 h-1 bg-slate-200 rounded-sm"></div>
+             </div>
+          </div>
+        )}
+        {value === 'split-right' && (
+          <div className="flex w-full h-full p-1 gap-1">
+             <div className="w-1/2 flex flex-col gap-1 justify-center items-end">
+                <div className="w-full h-1 bg-slate-300 rounded-sm"></div>
+                <div className="w-3/4 h-1 bg-slate-200 rounded-sm"></div>
+             </div>
+             <div className="w-1/2 bg-slate-200 rounded-sm"></div>
+          </div>
+        )}
+        {value === 'center' && (
+          <div className="flex flex-col w-full h-full p-1 gap-1 items-center justify-center">
+             <div className="w-3/4 h-1 bg-slate-300 rounded-sm"></div>
+             <div className="w-1/2 h-1 bg-slate-200 rounded-sm"></div>
+             <div className="w-2/3 h-1 bg-slate-200 rounded-sm"></div>
+          </div>
+        )}
+        {value === 'overlay' && (
+          <div className="relative w-full h-full bg-slate-300">
+             <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                <div className="w-3/4 h-1 bg-white/80 rounded-sm"></div>
+             </div>
+          </div>
+        )}
+     </div>
+     <span className="text-xs font-medium text-slate-600">{label}</span>
+  </div>
+);
+
+const HomeComponentForm = ({ isEdit = false }) => {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const currentComp = isEdit ? mockHomeComponents.find(c => c.id === id) : null;
+  
+  const [step, setStep] = useState(isEdit ? 2 : 1);
+  const [type, setType] = useState(currentComp?.type || '');
+  const [title, setTitle] = useState(currentComp?.title || '');
+  const [active, setActive] = useState(currentComp?.active ?? true);
+
+  // New state for Hero Slider
+  const [heroSlides, setHeroSlides] = useState([{ id: Date.now(), image: '', link: '' }]);
+
+  // New state for Product List Manual Selection
+  const [sourceType, setSourceType] = useState('category'); // 'category' | 'manual'
+  const [manualProducts, setManualProducts] = useState<string[]>([]); 
+  const [manualPosts, setManualPosts] = useState<string[]>([]); // For Blog component
+
+  // New state for Image Gallery / Partners
+  const [galleryItems, setGalleryItems] = useState([
+    { id: 1, url: 'https://picsum.photos/200/100?random=1', link: '' },
+    { id: 2, url: 'https://picsum.photos/200/100?random=2', link: '' }
+  ]);
+  
+  // New state for FAQ
+  const [faqItems, setFaqItems] = useState([
+    { id: 1, question: 'Làm thế nào để đặt hàng?', answer: 'Bạn có thể đặt hàng trực tuyến qua website hoặc gọi hotline 1900 1234.' },
+    { id: 2, question: 'Chính sách đổi trả ra sao?', answer: 'Chúng tôi hỗ trợ đổi trả trong vòng 30 ngày nếu có lỗi từ nhà sản xuất.' }
+  ]);
+
+  // New state for About (Advanced)
+  const [aboutConfig, setAboutConfig] = useState({
+    layout: 'split-left',
+    subHeading: 'Câu chuyện thương hiệu',
+    heading: 'Mang đến giá trị thực',
+    description: '',
+    image: '',
+    stats: [
+        { id: 1, value: '10+', label: 'Năm kinh nghiệm' },
+        { id: 2, value: '5000+', label: 'Khách hàng tin dùng' }
+    ],
+    buttonText: 'Xem chi tiết',
+    buttonLink: '/about'
+  });
+
+  const handleTypeSelect = (selectedType: string) => {
+    setType(selectedType);
+    setStep(2);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    toast.success(isEdit ? "Đã cập nhật component" : "Đã thêm component mới");
+    navigate('/home-components');
+  };
+
+  const handleAddSlide = () => {
+    setHeroSlides([...heroSlides, { id: Date.now(), image: '', link: '' }]);
+  };
+
+  const handleRemoveSlide = (slideId: number) => {
+    if (heroSlides.length > 1) {
+      setHeroSlides(heroSlides.filter(s => s.id !== slideId));
+    } else {
+      toast.error("Cần tối thiểu 1 banner");
+    }
+  };
+
+  const handleAddProduct = (productId: string) => {
+    if (!productId) return;
+    if (manualProducts.includes(productId)) {
+      toast.error("Sản phẩm đã được chọn");
+      return;
+    }
+    setManualProducts([...manualProducts, productId]);
+  };
+
+  const handleRemoveProduct = (productId: string) => {
+    setManualProducts(manualProducts.filter(id => id !== productId));
+  };
+
+  const handleAddPost = (postId: string) => {
+    if (!postId) return;
+    if (manualPosts.includes(postId)) {
+        toast.error("Bài viết đã được chọn");
+        return;
+    }
+    setManualPosts([...manualPosts, postId]);
+  };
+
+  const handleRemovePost = (postId: string) => {
+    setManualPosts(manualPosts.filter(id => id !== postId));
+  };
+
+  const handleAddGalleryItem = () => {
+    setGalleryItems([...galleryItems, { id: Date.now(), url: '', link: '' }]);
+  };
+
+  const handleRemoveGalleryItem = (itemId: number) => {
+    setGalleryItems(galleryItems.filter(item => item.id !== itemId));
+  };
+
+  const handleUpdateGalleryItem = (itemId: number, field: string, value: string) => {
+    setGalleryItems(galleryItems.map(item => item.id === itemId ? { ...item, [field]: value } : item));
+  };
+  
+  // FAQ Handlers
+  const handleAddFaq = () => {
+    setFaqItems([...faqItems, { id: Date.now(), question: '', answer: '' }]);
+  };
+
+  const handleRemoveFaq = (id: number) => {
+    setFaqItems(faqItems.filter(item => item.id !== id));
+  };
+
+  const handleUpdateFaq = (id: number, field: 'question' | 'answer', value: string) => {
+    setFaqItems(faqItems.map(item => item.id === id ? { ...item, [field]: value } : item));
+  };
+
+  // About Handlers
+  const handleAddAboutStat = () => {
+    setAboutConfig({
+       ...aboutConfig,
+       stats: [...aboutConfig.stats, { id: Date.now(), value: '', label: '' }]
+    });
+  };
+
+  const handleRemoveAboutStat = (id: number) => {
+    setAboutConfig({
+       ...aboutConfig,
+       stats: aboutConfig.stats.filter(s => s.id !== id)
+    });
+  };
+
+  const handleUpdateAboutStat = (id: number, field: 'value' | 'label', val: string) => {
+    setAboutConfig({
+       ...aboutConfig,
+       stats: aboutConfig.stats.map(s => s.id === id ? { ...s, [field]: val } : s)
+    });
+  };
+
+
+  const handleMoveItem = (index: number, direction: 'up' | 'down', list: any[], setter: (val: any) => void) => {
+    if ((direction === 'up' && index === 0) || (direction === 'down' && index === list.length - 1)) return;
+    
+    const newList = [...list];
+    const swapIndex = direction === 'up' ? index - 1 : index + 1;
+    [newList[index], newList[swapIndex]] = [newList[swapIndex], newList[index]];
+    setter(newList);
+  };
+
+  const renderSpecificFields = () => {
+    switch(type) {
+      case 'Hero':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <div className="flex justify-between items-center mb-2">
+              <h3 className="font-medium">Danh sách Banner (Slider)</h3>
+              <Button type="button" variant="outline" size="sm" onClick={handleAddSlide} className="gap-2 h-8">
+                <Plus size={14} /> Thêm Banner
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {heroSlides.map((slide, index) => (
+                <Card key={slide.id} className="relative group hover:border-accent/50 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex gap-4">
+                      {/* Image Preview / Upload Area */}
+                      <div className="w-32 aspect-[3/1] bg-slate-100 rounded-md border border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors flex-shrink-0">
+                         <ImageIcon size={20} className="text-slate-400 mb-1" />
+                         <span className="text-[10px] text-slate-500">Upload</span>
+                      </div>
+
+                      {/* Controls */}
+                      <div className="flex-1 grid gap-3">
+                         <div className="flex justify-between items-start">
+                            <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">SLIDE #{index + 1}</span>
+                            <div className="flex gap-1">
+                                <Button 
+                                  type="button" variant="ghost" size="icon" className="h-6 w-6" 
+                                  disabled={index === 0} 
+                                  onClick={() => handleMoveItem(index, 'up', heroSlides, setHeroSlides)}
+                                >
+                                  <ArrowUp size={14} className="text-slate-400 hover:text-accent" />
+                                </Button>
+                                <Button 
+                                  type="button" variant="ghost" size="icon" className="h-6 w-6" 
+                                  disabled={index === heroSlides.length - 1} 
+                                  onClick={() => handleMoveItem(index, 'down', heroSlides, setHeroSlides)}
+                                >
+                                  <ArrowDown size={14} className="text-slate-400 hover:text-accent" />
+                                </Button>
+                                {heroSlides.length > 1 && (
+                                  <button 
+                                    type="button" 
+                                    onClick={() => handleRemoveSlide(slide.id)}
+                                    className="text-slate-400 hover:text-red-500 p-1 rounded-md hover:bg-red-50 transition-colors ml-1"
+                                    title="Xóa banner này"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
+                            </div>
+                         </div>
+                         <div className="space-y-1">
+                            <Label className="text-xs">Liên kết (Tùy chọn)</Label>
+                            <Input placeholder="Ví dụ: /khuyen-mai-tet" className="h-8 text-sm" />
+                         </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <div className="text-xs text-slate-500 mt-2 bg-blue-50 p-2 rounded text-center">
+               Gợi ý: Sử dụng ảnh có kích thước 1920x600px để hiển thị đẹp nhất.
+            </div>
+          </div>
+        );
+      case 'Stats':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <h3 className="font-medium">Số liệu thống kê</h3>
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="flex gap-4 items-end">
+                <div className="space-y-1 flex-1">
+                  <Label>Số liệu {i}</Label>
+                  <Input placeholder="VD: 1000+" />
+                </div>
+                <div className="space-y-1 flex-1">
+                  <Label>Nhãn {i}</Label>
+                  <Input placeholder="VD: Khách hàng hài lòng" />
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      case 'ProductList':
+      case 'ServiceList':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <h3 className="font-medium">Nguồn dữ liệu</h3>
+            
+            <div className="flex gap-4 mb-4">
+               <div className="flex items-center gap-2">
+                  <input 
+                    type="radio" 
+                    id="source-category" 
+                    name="sourceType" 
+                    checked={sourceType === 'category'} 
+                    onChange={() => setSourceType('category')}
+                    className="w-4 h-4 text-accent focus:ring-accent"
+                  />
+                  <label htmlFor="source-category" className="text-sm font-medium cursor-pointer">Theo danh mục (Tự động)</label>
+               </div>
+               <div className="flex items-center gap-2">
+                  <input 
+                    type="radio" 
+                    id="source-manual" 
+                    name="sourceType" 
+                    checked={sourceType === 'manual'} 
+                    onChange={() => setSourceType('manual')}
+                    className="w-4 h-4 text-accent focus:ring-accent"
+                  />
+                  <label htmlFor="source-manual" className="text-sm font-medium cursor-pointer">Chọn thủ công</label>
+               </div>
+            </div>
+
+            {sourceType === 'category' ? (
+              <>
+                <div className="space-y-2">
+                  <Label>Chọn danh mục</Label>
+                  <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                    <option value="">-- Tất cả danh mục --</option>
+                    {mockCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Số lượng hiển thị</Label>
+                    <Input type="number" defaultValue={8} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Sắp xếp theo</Label>
+                    <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                      <option>Mới nhất</option>
+                      <option>Bán chạy nhất</option>
+                      <option>Giá thấp đến cao</option>
+                    </select>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                 <div className="space-y-2">
+                    <Label>Thêm sản phẩm</Label>
+                    <select 
+                      className="w-full h-10 rounded-md border border-input bg-white px-3 py-2 text-sm"
+                      onChange={(e) => {
+                        handleAddProduct(e.target.value);
+                        e.target.value = ""; // Reset select
+                      }}
+                    >
+                      <option value="">-- Chọn sản phẩm để thêm --</option>
+                      {mockProducts.map(p => (
+                        <option key={p.id} value={p.id}>{p.name} - {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p.price)}</option>
+                      ))}
+                    </select>
+                 </div>
+
+                 <div className="space-y-2">
+                    <Label>Danh sách đã chọn ({manualProducts.length})</Label>
+                    {manualProducts.length === 0 ? (
+                      <div className="text-sm text-slate-500 italic text-center py-4 border-2 border-dashed rounded-md">Chưa có sản phẩm nào được chọn</div>
+                    ) : (
+                      <div className="border rounded-md bg-white divide-y divide-slate-100">
+                        {manualProducts.map((prodId, idx) => {
+                          const prod = mockProducts.find(p => p.id === prodId);
+                          if (!prod) return null;
+                          return (
+                            <div key={prodId} className="flex items-center justify-between p-2 hover:bg-slate-50 group">
+                               <div className="flex items-center gap-3">
+                                  <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-500">{idx + 1}</div>
+                                  <img src={prod.image} className="w-10 h-10 rounded object-cover border" alt="" />
+                                  <div>
+                                    <div className="text-sm font-medium line-clamp-1">{prod.name}</div>
+                                    <div className="text-xs text-slate-500">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(prod.price)}</div>
+                                  </div>
+                               </div>
+                               <div className="flex items-center">
+                                  <Button 
+                                    type="button" variant="ghost" size="icon" className="h-8 w-8" 
+                                    disabled={idx === 0} 
+                                    onClick={() => handleMoveItem(idx, 'up', manualProducts, setManualProducts)}
+                                  >
+                                    <ArrowUp size={14} className="text-slate-400 hover:text-accent" />
+                                  </Button>
+                                  <Button 
+                                    type="button" variant="ghost" size="icon" className="h-8 w-8" 
+                                    disabled={idx === manualProducts.length - 1} 
+                                    onClick={() => handleMoveItem(idx, 'down', manualProducts, setManualProducts)}
+                                  >
+                                    <ArrowDown size={14} className="text-slate-400 hover:text-accent" />
+                                  </Button>
+                                  <button 
+                                    type="button" 
+                                    onClick={() => handleRemoveProduct(prodId)}
+                                    className="text-slate-400 hover:text-red-500 p-1.5 rounded-md hover:bg-red-50 transition-colors ml-1"
+                                  >
+                                    <XIcon size={16} />
+                                  </button>
+                               </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                 </div>
+              </div>
+            )}
+          </div>
+        );
+      case 'Blog':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <h3 className="font-medium">Nguồn dữ liệu tin tức</h3>
+            
+            <div className="flex gap-4 mb-4">
+               <div className="flex items-center gap-2">
+                  <input 
+                    type="radio" 
+                    id="source-category-blog" 
+                    name="sourceType" 
+                    checked={sourceType === 'category'} 
+                    onChange={() => setSourceType('category')}
+                    className="w-4 h-4 text-accent focus:ring-accent"
+                  />
+                  <label htmlFor="source-category-blog" className="text-sm font-medium cursor-pointer">Theo danh mục (Tự động)</label>
+               </div>
+               <div className="flex items-center gap-2">
+                  <input 
+                    type="radio" 
+                    id="source-manual-blog" 
+                    name="sourceType" 
+                    checked={sourceType === 'manual'} 
+                    onChange={() => setSourceType('manual')}
+                    className="w-4 h-4 text-accent focus:ring-accent"
+                  />
+                  <label htmlFor="source-manual-blog" className="text-sm font-medium cursor-pointer">Chọn thủ công</label>
+               </div>
+            </div>
+
+            {sourceType === 'category' ? (
+              <>
+                <div className="space-y-2">
+                  <Label>Chọn danh mục bài viết</Label>
+                  <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                    <option value="">-- Tất cả danh mục --</option>
+                    {mockPostCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Số lượng hiển thị</Label>
+                    <Input type="number" defaultValue={4} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Sắp xếp theo</Label>
+                    <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                      <option>Mới nhất</option>
+                      <option>Xem nhiều nhất</option>
+                      <option>Cũ nhất</option>
+                    </select>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                 <div className="space-y-2">
+                    <Label>Thêm bài viết</Label>
+                    <select 
+                      className="w-full h-10 rounded-md border border-input bg-white px-3 py-2 text-sm"
+                      onChange={(e) => {
+                        handleAddPost(e.target.value);
+                        e.target.value = ""; // Reset select
+                      }}
+                    >
+                      <option value="">-- Chọn bài viết để thêm --</option>
+                      {mockPosts.map(p => (
+                        <option key={p.id} value={p.id}>{p.title}</option>
+                      ))}
+                    </select>
+                 </div>
+
+                 <div className="space-y-2">
+                    <Label>Danh sách đã chọn ({manualPosts.length})</Label>
+                    {manualPosts.length === 0 ? (
+                      <div className="text-sm text-slate-500 italic text-center py-4 border-2 border-dashed rounded-md">Chưa có bài viết nào được chọn</div>
+                    ) : (
+                      <div className="border rounded-md bg-white divide-y divide-slate-100">
+                        {manualPosts.map((postId, idx) => {
+                          const post = mockPosts.find(p => p.id === postId);
+                          if (!post) return null;
+                          return (
+                            <div key={postId} className="flex items-center justify-between p-2 hover:bg-slate-50 group">
+                               <div className="flex items-center gap-3">
+                                  <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-500">{idx + 1}</div>
+                                  <img src={post.thumbnail} className="w-10 h-8 rounded object-cover border" alt="" />
+                                  <div>
+                                    <div className="text-sm font-medium line-clamp-1">{post.title}</div>
+                                    <div className="text-xs text-slate-500">{new Date(post.created).toLocaleDateString('vi-VN')}</div>
+                                  </div>
+                               </div>
+                               <div className="flex items-center">
+                                  <Button 
+                                    type="button" variant="ghost" size="icon" className="h-8 w-8" 
+                                    disabled={idx === 0} 
+                                    onClick={() => handleMoveItem(idx, 'up', manualPosts, setManualPosts)}
+                                  >
+                                    <ArrowUp size={14} className="text-slate-400 hover:text-accent" />
+                                  </Button>
+                                  <Button 
+                                    type="button" variant="ghost" size="icon" className="h-8 w-8" 
+                                    disabled={idx === manualPosts.length - 1} 
+                                    onClick={() => handleMoveItem(idx, 'down', manualPosts, setManualPosts)}
+                                  >
+                                    <ArrowDown size={14} className="text-slate-400 hover:text-accent" />
+                                  </Button>
+                                  <button 
+                                    type="button" 
+                                    onClick={() => handleRemovePost(postId)}
+                                    className="text-slate-400 hover:text-red-500 p-1.5 rounded-md hover:bg-red-50 transition-colors ml-1"
+                                  >
+                                    <XIcon size={16} />
+                                  </button>
+                               </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                 </div>
+              </div>
+            )}
+          </div>
+        );
+      case 'Partners':
+      case 'Gallery':
+      case 'TrustBadges':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <h3 className="font-medium">Danh sách hình ảnh</h3>
+            
+            <div className="space-y-3">
+              {galleryItems.map((item, index) => (
+                <Card key={item.id} className="relative group hover:border-accent/50 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex gap-4">
+                      {/* Image Preview / Upload Area */}
+                      <div className="w-32 aspect-[3/1] bg-slate-100 rounded-md border border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors flex-shrink-0 relative overflow-hidden">
+                         {item.url ? (
+                            <img src={item.url} alt="" className="w-full h-full object-cover" />
+                         ) : (
+                            <>
+                              <ImageIcon size={20} className="text-slate-400 mb-1" />
+                              <span className="text-[10px] text-slate-500">Upload</span>
+                            </>
+                         )}
+                      </div>
+
+                      {/* Controls */}
+                      <div className="flex-1 grid gap-3">
+                         <div className="flex justify-between items-start">
+                            <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">ITEM #{index + 1}</span>
+                            <div className="flex gap-1">
+                                <Button 
+                                  type="button" variant="ghost" size="icon" className="h-6 w-6" 
+                                  disabled={index === 0} 
+                                  onClick={() => handleMoveItem(index, 'up', galleryItems, setGalleryItems)}
+                                >
+                                  <ArrowUp size={14} className="text-slate-400 hover:text-accent" />
+                                </Button>
+                                <Button 
+                                  type="button" variant="ghost" size="icon" className="h-6 w-6" 
+                                  disabled={index === galleryItems.length - 1} 
+                                  onClick={() => handleMoveItem(index, 'down', galleryItems, setGalleryItems)}
+                                >
+                                  <ArrowDown size={14} className="text-slate-400 hover:text-accent" />
+                                </Button>
+                                <button 
+                                  type="button" 
+                                  onClick={() => handleRemoveGalleryItem(item.id)}
+                                  className="text-slate-400 hover:text-red-500 p-1 rounded-md hover:bg-red-50 transition-colors ml-1"
+                                  title="Xóa ảnh này"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                            </div>
+                         </div>
+                         <div className="space-y-1">
+                            <Label className="text-xs">Liên kết (URL)</Label>
+                            <Input 
+                              placeholder="https://..." 
+                              className="h-8 text-sm" 
+                              value={item.link}
+                              onChange={(e) => handleUpdateGalleryItem(item.id, 'link', e.target.value)}
+                            />
+                         </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <Button type="button" variant="outline" size="sm" className="w-full gap-2" onClick={handleAddGalleryItem}>
+              <Plus size={16} /> Thêm ảnh...
+            </Button>
+          </div>
+        );
+      case 'FAQ':
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <div className="flex justify-between items-center mb-2">
+              <h3 className="font-medium">Danh sách Câu hỏi thường gặp</h3>
+              <Button type="button" variant="outline" size="sm" onClick={handleAddFaq} className="gap-2 h-8">
+                <Plus size={14} /> Thêm câu hỏi
+              </Button>
+            </div>
+            
+            <div className="space-y-3">
+              {faqItems.map((item, index) => (
+                <Card key={item.id} className="relative group hover:border-accent/50 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex gap-4">
+                      {/* Controls */}
+                      <div className="flex flex-col gap-1 pt-1 items-center">
+                          <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded mb-1">#{index + 1}</span>
+                          <Button 
+                            type="button" variant="ghost" size="icon" className="h-6 w-6" 
+                            disabled={index === 0} 
+                            onClick={() => handleMoveItem(index, 'up', faqItems, setFaqItems)}
+                          >
+                            <ArrowUp size={14} className="text-slate-400 hover:text-accent" />
+                          </Button>
+                          <Button 
+                            type="button" variant="ghost" size="icon" className="h-6 w-6" 
+                            disabled={index === faqItems.length - 1} 
+                            onClick={() => handleMoveItem(index, 'down', faqItems, setFaqItems)}
+                          >
+                            <ArrowDown size={14} className="text-slate-400 hover:text-accent" />
+                          </Button>
+                           <button 
+                            type="button" 
+                            onClick={() => handleRemoveFaq(item.id)}
+                            className="text-slate-400 hover:text-red-500 p-1 rounded-md hover:bg-red-50 transition-colors mt-1"
+                            title="Xóa câu hỏi này"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                      </div>
+
+                      {/* Content */}
+                      <div className="flex-1 space-y-3">
+                         <div className="space-y-1">
+                            <Label className="text-xs">Câu hỏi</Label>
+                            <Input 
+                              placeholder="Nhập câu hỏi..." 
+                              value={item.question}
+                              onChange={(e) => handleUpdateFaq(item.id, 'question', e.target.value)}
+                            />
+                         </div>
+                         <div className="space-y-1">
+                            <Label className="text-xs">Câu trả lời</Label>
+                            <textarea 
+                              className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50" 
+                              placeholder="Nhập câu trả lời..."
+                              value={item.answer}
+                              onChange={(e) => handleUpdateFaq(item.id, 'answer', e.target.value)}
+                            ></textarea>
+                         </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+             {faqItems.length === 0 && (
+                <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-lg text-slate-500 bg-slate-50">
+                    Chưa có câu hỏi nào. Bấm "Thêm câu hỏi" để bắt đầu.
+                </div>
+            )}
+            {faqItems.length > 0 && (
+               <Button type="button" variant="outline" size="sm" className="w-full gap-2 border-dashed" onClick={handleAddFaq}>
+                  <Plus size={14} /> Thêm câu hỏi tiếp theo
+               </Button>
+            )}
+          </div>
+        );
+      case 'About':
+        return (
+          <div className="space-y-6 border-t border-slate-100 pt-4">
+             {/* Layout Selection */}
+             <div>
+               <Label className="mb-3 block text-base">Giao diện hiển thị</Label>
+               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <LayoutOption 
+                    value="split-left" 
+                    label="Ảnh trái - Tin phải" 
+                    current={aboutConfig.layout} 
+                    onChange={(v) => setAboutConfig({...aboutConfig, layout: v})} 
+                  />
+                  <LayoutOption 
+                    value="split-right" 
+                    label="Tin trái - Ảnh phải" 
+                    current={aboutConfig.layout} 
+                    onChange={(v) => setAboutConfig({...aboutConfig, layout: v})} 
+                  />
+                  <LayoutOption 
+                    value="center" 
+                    label="Căn giữa (Center)" 
+                    current={aboutConfig.layout} 
+                    onChange={(v) => setAboutConfig({...aboutConfig, layout: v})} 
+                  />
+                  <LayoutOption 
+                    value="overlay" 
+                    label="Nền ảnh (Overlay)" 
+                    current={aboutConfig.layout} 
+                    onChange={(v) => setAboutConfig({...aboutConfig, layout: v})} 
+                  />
+               </div>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                      <Label>Tiêu đề nhỏ (Sub-heading)</Label>
+                      <Input 
+                        value={aboutConfig.subHeading} 
+                        onChange={(e) => setAboutConfig({...aboutConfig, subHeading: e.target.value})} 
+                        placeholder="VD: Về chúng tôi"
+                      />
+                   </div>
+                   <div className="space-y-2">
+                      <Label>Tiêu đề chính (Heading)</Label>
+                      <Input 
+                        value={aboutConfig.heading} 
+                        onChange={(e) => setAboutConfig({...aboutConfig, heading: e.target.value})}
+                        placeholder="VD: Mang đến giá trị thực"
+                        className="font-medium text-lg"
+                      />
+                   </div>
+                   <div className="space-y-2">
+                      <Label>Mô tả ngắn</Label>
+                      <textarea 
+                        className="w-full h-32 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
+                        value={aboutConfig.description}
+                        onChange={(e) => setAboutConfig({...aboutConfig, description: e.target.value})}
+                        placeholder="Mô tả về doanh nghiệp..."
+                      ></textarea>
+                   </div>
+                   
+                   <div className="grid grid-cols-2 gap-4 pt-2">
+                      <div className="space-y-2">
+                         <Label>Text nút bấm</Label>
+                         <Input 
+                            value={aboutConfig.buttonText} 
+                            onChange={(e) => setAboutConfig({...aboutConfig, buttonText: e.target.value})}
+                            placeholder="Xem thêm" 
+                          />
+                      </div>
+                      <div className="space-y-2">
+                         <Label>Liên kết</Label>
+                         <Input 
+                            value={aboutConfig.buttonLink} 
+                            onChange={(e) => setAboutConfig({...aboutConfig, buttonLink: e.target.value})}
+                            placeholder="/about" 
+                          />
+                      </div>
+                   </div>
+                </div>
+
+                <div className="space-y-6">
+                   {/* Image Uploader */}
+                   <Card>
+                      <CardHeader className="py-4"><CardTitle className="text-sm">Hình ảnh minh họa</CardTitle></CardHeader>
+                      <CardContent>
+                        <div className="aspect-video bg-slate-100 rounded-lg border border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors relative group overflow-hidden">
+                           {aboutConfig.image ? (
+                              <>
+                                <img src={aboutConfig.image} alt="Preview" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                   <Button variant="secondary" size="sm" onClick={(e) => { e.stopPropagation(); setAboutConfig({...aboutConfig, image: ''}); }}>Xóa ảnh</Button>
+                                </div>
+                              </>
+                           ) : (
+                              <>
+                                <ImageIcon size={24} className="text-slate-400 mb-2" />
+                                <span className="text-xs text-slate-500">Tải ảnh lên (16:9)</span>
+                              </>
+                           )}
+                        </div>
+                      </CardContent>
+                   </Card>
+
+                   {/* Stats Builder */}
+                   <Card>
+                      <CardHeader className="flex flex-row items-center justify-between py-4">
+                         <CardTitle className="text-sm">Số liệu ấn tượng</CardTitle>
+                         <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={handleAddAboutStat}><Plus size={16}/></Button>
+                      </CardHeader>
+                      <CardContent className="space-y-3 pt-0">
+                         {aboutConfig.stats.map((stat, idx) => (
+                           <div key={stat.id} className="flex gap-2 items-center group">
+                              <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] text-slate-500 font-medium shrink-0">
+                                {idx + 1}
+                              </div>
+                              <Input 
+                                className="h-8 text-sm flex-1" 
+                                placeholder="Số liệu (VD: 10+)" 
+                                value={stat.value}
+                                onChange={(e) => handleUpdateAboutStat(stat.id, 'value', e.target.value)}
+                              />
+                              <Input 
+                                className="h-8 text-sm flex-[1.5]" 
+                                placeholder="Nhãn (VD: Năm KN)" 
+                                value={stat.label}
+                                onChange={(e) => handleUpdateAboutStat(stat.id, 'label', e.target.value)}
+                              />
+                              <button 
+                                type="button"
+                                onClick={() => handleRemoveAboutStat(stat.id)}
+                                className="text-slate-300 hover:text-red-500 transition-colors p-1"
+                              >
+                                <XIcon size={16} />
+                              </button>
+                           </div>
+                         ))}
+                         {aboutConfig.stats.length === 0 && <div className="text-xs text-center text-slate-400 py-2">Chưa có số liệu nào</div>}
+                      </CardContent>
+                   </Card>
+                </div>
+             </div>
+          </div>
+        );
+      case 'CTA':
+        return (
+           <div className="space-y-4 border-t border-slate-100 pt-4">
+            <h3 className="font-medium">Nội dung CTA</h3>
+            <div className="space-y-2">
+              <Label>Tiêu đề</Label>
+              <Input placeholder="Đăng ký ngay hôm nay" />
+            </div>
+            <div className="space-y-2">
+              <Label>Mô tả ngắn</Label>
+              <textarea className="w-full h-20 rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Mô tả ưu đãi..."></textarea>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Text nút bấm</Label>
+                <Input placeholder="Đăng ký" />
+              </div>
+              <div className="space-y-2">
+                <Label>Link</Label>
+                <Input placeholder="/register" />
+              </div>
+            </div>
+          </div>
+        );
+      default: // About, Services, Benefits, Footer, etc. (Rich Text)
+        return (
+          <div className="space-y-4 border-t border-slate-100 pt-4">
+            <h3 className="font-medium">Nội dung chi tiết</h3>
+            <LexicalEditor initialContent={""} />
+          </div>
+        );
+    }
+  };
+
+  // Step 1: Select Type
+  if (step === 1) {
+    return (
+      <div className="max-w-5xl mx-auto space-y-6 pb-20">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Chọn loại Component</h1>
+            <p className="text-sm text-slate-500">Chọn module bạn muốn thêm vào trang chủ</p>
+          </div>
+          <Link to="/home-components"><Button variant="ghost">Hủy bỏ</Button></Link>
+        </div>
+        
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {COMPONENT_TYPES.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button 
+                key={t.value}
+                onClick={() => handleTypeSelect(t.value)}
+                className="flex flex-col items-center p-6 bg-white border border-slate-200 rounded-lg hover:border-accent hover:shadow-md transition-all text-center group"
+              >
+                <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mb-3 group-hover:bg-accent/10 group-hover:text-accent transition-colors">
+                  <Icon size={24} />
+                </div>
+                <div className="font-medium text-slate-900">{t.label}</div>
+                <div className="text-xs text-slate-500 mt-1">{t.description}</div>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // Step 2: Fill Form
+  const TypeInfo = COMPONENT_TYPES.find(t => t.value === type);
+  const TypeIcon = TypeInfo?.icon || Grid;
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6 pb-20">
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-accent/10 rounded-lg text-accent">
+            <TypeIcon size={24} />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Sửa Component' : `Thêm ${TypeInfo?.label}`}</h1>
+            <p className="text-sm text-slate-500">{isEdit ? `ID: ${id}` : 'Điền thông tin chi tiết cho component'}</p>
+          </div>
+        </div>
+        {!isEdit && <Button variant="ghost" onClick={() => setStep(1)}>Chọn lại loại</Button>}
+      </div>
+
+      <Card>
+        <form onSubmit={handleSubmit}>
+          <CardContent className="p-6 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="md:col-span-2 space-y-2">
+                <Label>Tên hiển thị (Admin Label)</Label>
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="VD: Banner Khuyến mãi Tết" required />
+              </div>
+              <div className="space-y-2">
+                <Label>Trạng thái</Label>
+                <select 
+                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={active ? 'active' : 'inactive'}
+                  onChange={(e) => setActive(e.target.value === 'active')}
+                >
+                  <option value="active">Hiển thị</option>
+                  <option value="inactive">Ẩn</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Dynamic Fields Based on Type */}
+            {renderSpecificFields()}
+
+          </CardContent>
+          
+          <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-lg flex justify-end gap-3">
+            <Link to="/home-components"><Button type="button" variant="ghost">Hủy bỏ</Button></Link>
+            <Button type="submit" className="bg-accent">{isEdit ? 'Lưu thay đổi' : 'Tạo mới'}</Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+};
+
+// --- SETTINGS PAGE ---
+const SettingsPage = () => {
+  const [activeTab, setActiveTab] = useState('general');
+  const tabs = [
+    { id: 'general', label: 'Chung' },
+    { id: 'contact', label: 'Liên hệ' },
+    { id: 'email', label: 'Cấu hình Email' },
+    { id: 'seo', label: 'SEO & Analytics' },
+    { id: 'maintenance', label: 'Bảo trì' },
+  ];
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-8 pb-20">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Cài đặt hệ thống</h1>
+        <p className="text-slate-500">Quản lý các cấu hình chung cho website của bạn.</p>
+      </div>
+
+      <div className="flex flex-col md:flex-row gap-8">
+        <div className="w-full md:w-64 flex-shrink-0">
+          <div className="flex flex-col space-y-1">
+            {tabs.map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "text-left px-4 py-2 rounded-md text-sm font-medium transition-colors",
+                  activeTab === tab.id ? "bg-white shadow-sm text-accent" : "text-slate-600 hover:bg-white/50"
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex-1 space-y-6">
+          {activeTab === 'general' && (
+            <Card>
+              <CardHeader><CardTitle>Thông tin chung</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Tên Website</Label>
+                  <Input defaultValue="VietAdmin Shop" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Mô tả ngắn</Label>
+                  <Input defaultValue="Hệ thống bán hàng trực tuyến hàng đầu" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Múi giờ</Label>
+                  <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                    <option>GMT+07:00 Bangkok, Hanoi, Jakarta</option>
+                  </select>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          {activeTab === 'contact' && (
+             <Card>
+               <CardHeader><CardTitle>Thông tin liên hệ</CardTitle></CardHeader>
+               <CardContent className="space-y-4">
+                 <div className="space-y-2">
+                   <Label>Email liên hệ</Label>
+                   <Input defaultValue="contact@vietadmin.com" />
+                 </div>
+                 <div className="space-y-2">
+                   <Label>Hotline</Label>
+                   <Input defaultValue="1900 1234" />
+                 </div>
+               </CardContent>
+             </Card>
+          )}
+
+          <div className="flex justify-end">
+            <Button className="bg-accent" onClick={() => toast.success("Đã lưu cài đặt")}>
+              <Save size={16} className="mr-2"/> Lưu thay đổi
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- IMAGES PAGE ---
+const ImagesPage = () => (
+  <div className="space-y-6">
+    <div className="flex justify-between items-center">
+      <h1 className="text-2xl font-bold text-slate-900">Thư viện ảnh</h1>
+      <Button className="gap-2"><Upload size={16}/> Tải ảnh lên</Button>
+    </div>
+    
+    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      {mockImages.map((img) => (
+        <div key={img.id} className="group relative aspect-square rounded-lg border border-slate-200 bg-white overflow-hidden hover:shadow-md transition-all">
+          <img src={img.url} alt={img.filename} className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+            <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full"><Edit size={14} /></Button>
+            <Button variant="destructive" size="icon" className="h-8 w-8 rounded-full"><Trash2 size={14} /></Button>
+          </div>
+          <div className="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-sm p-2 text-xs truncate border-t border-slate-100">
+            {img.filename}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+// --- PLACEHOLDER FOR OTHER PAGES ---
+const ComingSoon = ({ title }: { title: string }) => (
+  <div className="flex flex-col items-center justify-center min-h-[400px] text-center space-y-4">
+    <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center text-slate-400">
+      <MoreHorizontal size={32} />
+    </div>
+    <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
+    <p className="text-slate-500 max-w-sm">Trang này đã được định tuyến nhưng chưa có nội dung chi tiết trong bản demo này.</p>
+    <Link to="/dashboard"><Button variant="outline">Quay về Dashboard</Button></Link>
+  </div>
+);
+
+// --- ROUTES CONFIGURATION ---
+const App: React.FC = () => {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          
+          {/* Posts */}
+          <Route path="posts" element={<PostsList />} />
+          <Route path="posts/create" element={<PostForm />} />
+          <Route path="posts/:id/edit" element={<PostForm isEdit />} />
+          
+          {/* Post Categories */}
+          <Route path="post-categories" element={<PostCategoriesList />} />
+          <Route path="post-categories/create" element={<PostCategoryForm />} />
+          <Route path="post-categories/:id/edit" element={<PostCategoryForm isEdit />} />
+          
+          {/* Comments */}
+          <Route path="comments" element={<CommentsList />} />
+
+          {/* E-Commerce */}
+          <Route path="products" element={<ProductsList />} />
+          <Route path="products/create" element={<ProductForm />} />
+          <Route path="products/:id/edit" element={<ProductForm isEdit />} />
+          
+          <Route path="categories" element={<ProductCategoriesList />} />
+          <Route path="categories/create" element={<ProductCategoryForm />} />
+          <Route path="categories/:id/edit" element={<ProductCategoryForm isEdit />} />
+          
+          <Route path="customers" element={<CustomersList />} />
+          <Route path="customers/create" element={<CustomerForm />} />
+          <Route path="customers/:id/edit" element={<CustomerForm isEdit />} />
+
+          {/* Users & Roles */}
+          <Route path="users" element={<UsersList />} />
+          <Route path="users/create" element={<UserForm />} />
+          <Route path="users/:id/edit" element={<UserForm isEdit />} />
+
+          <Route path="roles" element={<RolesList />} />
+          <Route path="roles/create" element={<RoleForm />} />
+          <Route path="roles/:id/edit" element={<RoleForm isEdit />} />
+
+          {/* Website Management - UPDATED */}
+          <Route path="menus" element={<MenuBuilder />} />
+          <Route path="home-components" element={<HomeComponentsList />} />
+          <Route path="home-components/create" element={<HomeComponentForm />} />
+          <Route path="home-components/:id/edit" element={<HomeComponentForm isEdit />} />
+
+          {/* Others */}
+          <Route path="images" element={<ImagesPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  );
+};
+
+export default App;

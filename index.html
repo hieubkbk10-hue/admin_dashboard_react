@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VietAdmin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+            },
+            colors: {
+              border: "hsl(var(--border))",
+              input: "hsl(var(--input))",
+              ring: "hsl(var(--ring))",
+              background: "hsl(var(--background))",
+              foreground: "hsl(var(--foreground))",
+              primary: {
+                DEFAULT: "hsl(var(--primary))",
+                foreground: "hsl(var(--primary-foreground))",
+              },
+              secondary: {
+                DEFAULT: "hsl(var(--secondary))",
+                foreground: "hsl(var(--secondary-foreground))",
+              },
+              destructive: {
+                DEFAULT: "hsl(var(--destructive))",
+                foreground: "hsl(var(--destructive-foreground))",
+              },
+              muted: {
+                DEFAULT: "hsl(var(--muted))",
+                foreground: "hsl(var(--muted-foreground))",
+              },
+              accent: {
+                DEFAULT: "hsl(var(--accent))",
+                foreground: "hsl(var(--accent-foreground))",
+              },
+              popover: {
+                DEFAULT: "hsl(var(--popover))",
+                foreground: "hsl(var(--popover-foreground))",
+              },
+              card: {
+                DEFAULT: "hsl(var(--card))",
+                foreground: "hsl(var(--card-foreground))",
+              },
+            },
+            borderRadius: {
+              lg: "var(--radius)",
+              md: "calc(var(--radius) - 2px)",
+              sm: "calc(var(--radius) - 4px)",
+            },
+          },
+        },
+      }
+    </script>
+    <style>
+      :root {
+        --background: 0 0% 100%;
+        --foreground: 222.2 84% 4.9%;
+        --card: 0 0% 100%;
+        --card-foreground: 222.2 84% 4.9%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 222.2 84% 4.9%;
+        --primary: 222.2 47.4% 11.2%;
+        --primary-foreground: 210 40% 98%;
+        --secondary: 210 40% 96.1%;
+        --secondary-foreground: 222.2 47.4% 11.2%;
+        --muted: 210 40% 96.1%;
+        --muted-foreground: 215.4 16.3% 46.9%;
+        --accent: 221.2 83.2% 53.3%; /* Blue Accent */
+        --accent-foreground: 210 40% 98%;
+        --destructive: 0 84.2% 60.2%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 214.3 31.8% 91.4%;
+        --input: 214.3 31.8% 91.4%;
+        --ring: 222.2 84% 4.9%;
+        --radius: 0.5rem;
+      }
+      
+      .dark {
+        --background: 222.2 84% 4.9%;
+        --foreground: 210 40% 98%;
+        --card: 222.2 84% 4.9%;
+        --card-foreground: 210 40% 98%;
+        --popover: 222.2 84% 4.9%;
+        --popover-foreground: 210 40% 98%;
+        --primary: 210 40% 98%;
+        --primary-foreground: 222.2 47.4% 11.2%;
+        --secondary: 217.2 32.6% 17.5%;
+        --secondary-foreground: 210 40% 98%;
+        --muted: 217.2 32.6% 17.5%;
+        --muted-foreground: 215 20.2% 65.1%;
+        --accent: 217.2 32.6% 17.5%;
+        --accent-foreground: 210 40% 98%;
+        --destructive: 0 62.8% 30.6%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 217.2 32.6% 17.5%;
+        --input: 217.2 32.6% 17.5%;
+        --ring: 212.7 26.8% 83.9%;
+      }
+      
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f8fafc;
+        color: #0f172a; /* slate-900 */
+      }
+      
+      .dark body {
+        background-color: #020617; /* slate-950 */
+        color: #f8fafc; /* slate-50 */
+      }
+
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.3);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(148, 163, 184, 0.5);
+      }
+      
+      /* Lexical Editor Styles */
+      .editor-shell {
+        position: relative;
+        line-height: 20px;
+        font-weight: 400;
+        text-align: left;
+        border-radius: 10px;
+      }
+      .editor-container {
+        position: relative;
+        display: block;
+        background: #fff;
+        border-radius: 0 0 10px 10px;
+      }
+      .editor-input {
+        min-height: 400px;
+        resize: none;
+        font-size: 15px;
+        caret-color: #444;
+        position: relative;
+        tab-size: 1;
+        outline: 0;
+        padding: 15px;
+        caret-color: #444;
+      }
+      .editor-placeholder {
+        color: #94a3b8;
+        overflow: hidden;
+        position: absolute;
+        text-overflow: ellipsis;
+        top: 15px;
+        left: 15px;
+        font-size: 15px;
+        user-select: none;
+        pointer-events: none;
+      }
+      .editor-paragraph { margin: 0 0 8px 0; position: relative; }
+      .editor-heading-h1 { font-size: 24px; font-weight: bold; margin: 20px 0 10px 0; color: #1e293b; }
+      .editor-heading-h2 { font-size: 20px; font-weight: bold; margin: 15px 0 10px 0; color: #334155; }
+      .editor-quote {
+        margin: 0 0 0 20px;
+        font-size: 15px;
+        color: #64748b;
+        border-left-color: #cbd5e1;
+        border-left-width: 4px;
+        border-left-style: solid;
+        padding-left: 16px;
+      }
+      .editor-list-ol { padding: 0; margin: 0 0 0 20px; list-style-type: decimal; }
+      .editor-list-ul { padding: 0; margin: 0 0 0 20px; list-style-type: disc; }
+      .editor-listitem { margin: 8px 32px 8px 32px; }
+      .editor-text-bold { font-weight: bold; }
+      .editor-text-italic { font-style: italic; }
+      .editor-text-underline { text-decoration: underline; }
+      .editor-text-strikethrough { text-decoration: line-through; }
+      .editor-text-underlineStrikethrough { text-decoration: underline line-through; }
+    </style>
+    <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react/": "https://esm.sh/react@18.3.1/",
+    "react-dom": "https://esm.sh/react-dom@18.3.1",
+    "react-dom/": "https://esm.sh/react-dom@18.3.1/",
+    "react-router-dom": "https://esm.sh/react-router-dom@6.22.3?deps=react@18.3.1,react-dom@18.3.1",
+    "lucide-react": "https://esm.sh/lucide-react@0.344.0?deps=react@18.3.1",
+    "recharts": "https://esm.sh/recharts@2.12.2?deps=react@18.3.1,react-dom@18.3.1",
+    "clsx": "https://esm.sh/clsx@2.1.0",
+    "tailwind-merge": "https://esm.sh/tailwind-merge@2.2.1",
+    "sonner": "https://esm.sh/sonner@1.4.3?deps=react@18.3.1,react-dom@18.3.1",
+    "date-fns": "https://esm.sh/date-fns@3.3.1",
+    "lexical": "https://esm.sh/lexical@0.14.5",
+    "@lexical/rich-text": "https://esm.sh/@lexical/rich-text@0.14.5?deps=lexical@0.14.5",
+    "@lexical/selection": "https://esm.sh/@lexical/selection@0.14.5?deps=lexical@0.14.5",
+    "@lexical/utils": "https://esm.sh/@lexical/utils@0.14.5?deps=lexical@0.14.5",
+    "@lexical/html": "https://esm.sh/@lexical/html@0.14.5?deps=lexical@0.14.5",
+    "@lexical/list": "https://esm.sh/@lexical/list@0.14.5?deps=lexical@0.14.5",
+    "@lexical/link": "https://esm.sh/@lexical/link@0.14.5?deps=lexical@0.14.5",
+    "@lexical/react/LexicalComposer": "https://esm.sh/@lexical/react@0.14.5/LexicalComposer?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/LexicalRichTextPlugin": "https://esm.sh/@lexical/react@0.14.5/LexicalRichTextPlugin?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/LexicalContentEditable": "https://esm.sh/@lexical/react@0.14.5/LexicalContentEditable?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/LexicalHistoryPlugin": "https://esm.sh/@lexical/react@0.14.5/LexicalHistoryPlugin?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/LexicalOnChangePlugin": "https://esm.sh/@lexical/react@0.14.5/LexicalOnChangePlugin?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/LexicalErrorBoundary": "https://esm.sh/@lexical/react@0.14.5/LexicalErrorBoundary?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/LexicalComposerContext": "https://esm.sh/@lexical/react@0.14.5/LexicalComposerContext?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/LexicalListPlugin": "https://esm.sh/@lexical/react@0.14.5/LexicalListPlugin?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/LexicalLinkPlugin": "https://esm.sh/@lexical/react@0.14.5/LexicalLinkPlugin?deps=lexical@0.14.5,react@18.3.1,react-dom@18.3.1",
+    "@lexical/react/": "https://esm.sh/@lexical/react@^0.39.0/"
+  }
+}
+</script>
+  </head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "name": "VietAdmin Dashboard",
+  "description": "A professional, mobile-first admin dashboard with comprehensive CRUD for content, e-commerce, and system settings, featuring a Vietnamese localized dataset.",
+  "requestFramePermissions": []
+}
