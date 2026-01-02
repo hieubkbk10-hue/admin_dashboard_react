@@ -106,14 +106,67 @@ const useSortableData = <T,>(items: T[], config: { key: string | null; direction
   }, [items, config]);
 };
 
+// Bulk Action Bar Component
+const BulkActionBar = ({ selectedCount, onDelete, onClearSelection }: {
+  selectedCount: number;
+  onDelete: () => void;
+  onClearSelection: () => void;
+}) => {
+  if (selectedCount === 0) return null;
+  
+  return (
+    <div className="bg-accent/10 border border-accent/20 rounded-lg p-3 flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <span className="text-sm font-medium text-accent">Đã chọn {selectedCount} mục</span>
+        <button onClick={onClearSelection} className="text-xs text-slate-500 hover:text-slate-700 underline">
+          Bỏ chọn
+        </button>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button variant="destructive" size="sm" className="gap-2 h-8" onClick={onDelete}>
+          <Trash2 size={14} />
+          Xóa ({selectedCount})
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// Checkbox for table row selection
+const SelectCheckbox = ({ checked, onChange, indeterminate }: { 
+  checked: boolean; 
+  onChange: () => void;
+  indeterminate?: boolean;
+}) => {
+  const ref = React.useRef<HTMLInputElement>(null);
+  
+  React.useEffect(() => {
+    if (ref.current) {
+      ref.current.indeterminate = indeterminate || false;
+    }
+  }, [indeterminate]);
+
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      className="w-4 h-4 rounded border-slate-300 text-accent focus:ring-accent cursor-pointer"
+    />
+  );
+};
+
 // --- POST CATEGORIES MANAGEMENT ---
 const PostCategoriesList = () => {
   const [categories, setCategories] = useState(mockPostCategories);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
-  const [visibleColumns, setVisibleColumns] = useState(['name', 'slug', 'count', 'actions']);
+  const [visibleColumns, setVisibleColumns] = useState(['select', 'name', 'slug', 'count', 'actions']);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const columns = [
+    { key: 'select', label: 'Chọn' },
     { key: 'name', label: 'Tên danh mục', required: true },
     { key: 'slug', label: 'Slug' },
     { key: 'count', label: 'Số bài viết' },
@@ -121,30 +174,34 @@ const PostCategoriesList = () => {
   ];
 
   const handleSort = (key: string) => {
-    setSortConfig(prev => ({
-      key,
-      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
-    }));
+    setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc' }));
   };
 
   const toggleColumn = (key: string) => {
-    setVisibleColumns(prev => 
-      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
-    );
+    setVisibleColumns(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
   };
 
   const filteredData = React.useMemo(() => {
     let data = [...categories];
     if (searchTerm) {
-      data = data.filter(cat => 
-        cat.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        cat.slug.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      data = data.filter(cat => cat.name.toLowerCase().includes(searchTerm.toLowerCase()) || cat.slug.toLowerCase().includes(searchTerm.toLowerCase()));
     }
     return data;
   }, [categories, searchTerm]);
 
   const sortedData = useSortableData(filteredData, sortConfig);
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === sortedData.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(sortedData.map(item => item.id));
+    }
+  };
+
+  const toggleSelectItem = (id: string) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+  };
 
   const handleDelete = (id: string) => {
     if (confirm('Bạn có chắc chắn muốn xóa danh mục này?')) {
@@ -153,12 +210,20 @@ const PostCategoriesList = () => {
     }
   };
 
+  const handleBulkDelete = () => {
+    if (confirm(`Xóa ${selectedIds.length} danh mục đã chọn?`)) {
+      setCategories(prev => prev.filter(c => !selectedIds.includes(c.id)));
+      setSelectedIds([]);
+      toast.success(`Đã xóa ${selectedIds.length} danh mục`);
+    }
+  };
+
   const openFrontend = (slug: string) => {
     window.open(`https://example.com/category/${slug}`, '_blank');
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
            <h1 className="text-2xl font-bold text-slate-900">Danh mục bài viết</h1>
@@ -166,18 +231,15 @@ const PostCategoriesList = () => {
         </div>
         <Link to="/post-categories/create"><Button className="gap-2"><Plus size={16}/> Thêm danh mục</Button></Link>
       </div>
+
+      <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
       
       <Card>
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
           <div className="flex gap-4 flex-1">
             <div className="relative max-w-xs flex-1">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <Input 
-                placeholder="Tìm kiếm danh mục..." 
-                className="pl-9"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+              <Input placeholder="Tìm kiếm danh mục..." className="pl-9" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
           </div>
           <ColumnToggle columns={columns} visibleColumns={visibleColumns} onToggle={toggleColumn} />
@@ -185,36 +247,32 @@ const PostCategoriesList = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              {visibleColumns.includes('name') && (
-                <SortableHeader label="Tên danh mục" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+              {visibleColumns.includes('select') && (
+                <TableHead className="w-[40px]">
+                  <SelectCheckbox checked={selectedIds.length === sortedData.length && sortedData.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < sortedData.length} />
+                </TableHead>
               )}
-              {visibleColumns.includes('slug') && (
-                <SortableHeader label="Slug" sortKey="slug" sortConfig={sortConfig} onSort={handleSort} />
-              )}
-              {visibleColumns.includes('count') && (
-                <SortableHeader label="Số bài viết" sortKey="count" sortConfig={sortConfig} onSort={handleSort} className="text-center" />
-              )}
+              {visibleColumns.includes('name') && <SortableHeader label="Tên danh mục" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('slug') && <SortableHeader label="Slug" sortKey="slug" sortConfig={sortConfig} onSort={handleSort} />}
+              {visibleColumns.includes('count') && <SortableHeader label="Số bài viết" sortKey="count" sortConfig={sortConfig} onSort={handleSort} className="text-center" />}
               {visibleColumns.includes('actions') && <TableHead className="text-right">Hành động</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {sortedData.map(cat => (
-              <TableRow key={cat.id}>
+              <TableRow key={cat.id} className={selectedIds.includes(cat.id) ? 'bg-accent/5' : ''}>
+                {visibleColumns.includes('select') && (
+                  <TableCell><SelectCheckbox checked={selectedIds.includes(cat.id)} onChange={() => toggleSelectItem(cat.id)} /></TableCell>
+                )}
                 {visibleColumns.includes('name') && <TableCell className="font-medium">{cat.name}</TableCell>}
                 {visibleColumns.includes('slug') && <TableCell className="text-slate-500 font-mono text-sm">{cat.slug}</TableCell>}
                 {visibleColumns.includes('count') && <TableCell className="text-center"><Badge variant="secondary">{cat.count}</Badge></TableCell>}
                 {visibleColumns.includes('actions') && (
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                       <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(cat.slug)}>
-                        <ExternalLink size={16}/>
-                      </Button>
-                      <Link to={`/post-categories/${cat.id}/edit`}>
-                        <Button variant="ghost" size="icon"><Edit size={16}/></Button>
-                      </Link>
-                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}>
-                        <Trash2 size={16}/>
-                      </Button>
+                       <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(cat.slug)}><ExternalLink size={16}/></Button>
+                      <Link to={`/post-categories/${cat.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
+                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}><Trash2 size={16}/></Button>
                     </div>
                   </TableCell>
                 )}
@@ -371,9 +429,11 @@ const ProductCategoriesList = () => {
   const [categories, setCategories] = useState(mockCategories);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
-  const [visibleColumns, setVisibleColumns] = useState(['name', 'slug', 'count', 'actions']);
+  const [visibleColumns, setVisibleColumns] = useState(['select', 'name', 'slug', 'count', 'actions']);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const columns = [
+    { key: 'select', label: 'Chọn' },
     { key: 'name', label: 'Tên danh mục', required: true },
     { key: 'slug', label: 'Slug' },
     { key: 'count', label: 'Số sản phẩm' },
@@ -398,10 +458,21 @@ const ProductCategoriesList = () => {
 
   const sortedData = useSortableData(filteredData, sortConfig);
 
+  const toggleSelectAll = () => setSelectedIds(selectedIds.length === sortedData.length ? [] : sortedData.map(item => item.id));
+  const toggleSelectItem = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+
   const handleDelete = (id: string) => {
     if (confirm('Xóa danh mục này?')) {
       setCategories(prev => prev.filter(c => c.id !== id));
       toast.success('Đã xóa danh mục');
+    }
+  };
+
+  const handleBulkDelete = () => {
+    if (confirm(`Xóa ${selectedIds.length} danh mục đã chọn?`)) {
+      setCategories(prev => prev.filter(c => !selectedIds.includes(c.id)));
+      setSelectedIds([]);
+      toast.success(`Đã xóa ${selectedIds.length} danh mục`);
     }
   };
 
@@ -410,7 +481,7 @@ const ProductCategoriesList = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
            <h1 className="text-2xl font-bold text-slate-900">Danh mục sản phẩm</h1>
@@ -418,6 +489,8 @@ const ProductCategoriesList = () => {
         </div>
         <Link to="/categories/create"><Button className="gap-2"><Plus size={16}/> Thêm danh mục</Button></Link>
       </div>
+
+      <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
       
       <Card>
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
@@ -430,6 +503,7 @@ const ProductCategoriesList = () => {
         <Table>
           <TableHeader>
             <TableRow>
+              {visibleColumns.includes('select') && <TableHead className="w-[40px]"><SelectCheckbox checked={selectedIds.length === sortedData.length && sortedData.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < sortedData.length} /></TableHead>}
               {visibleColumns.includes('name') && <SortableHeader label="Tên danh mục" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
               {visibleColumns.includes('slug') && <SortableHeader label="Slug" sortKey="slug" sortConfig={sortConfig} onSort={handleSort} />}
               {visibleColumns.includes('count') && <SortableHeader label="Số sản phẩm" sortKey="count" sortConfig={sortConfig} onSort={handleSort} className="text-center" />}
@@ -438,22 +512,17 @@ const ProductCategoriesList = () => {
           </TableHeader>
           <TableBody>
             {sortedData.map(cat => (
-              <TableRow key={cat.id}>
+              <TableRow key={cat.id} className={selectedIds.includes(cat.id) ? 'bg-accent/5' : ''}>
+                {visibleColumns.includes('select') && <TableCell><SelectCheckbox checked={selectedIds.includes(cat.id)} onChange={() => toggleSelectItem(cat.id)} /></TableCell>}
                 {visibleColumns.includes('name') && <TableCell className="font-medium">{cat.name}</TableCell>}
                 {visibleColumns.includes('slug') && <TableCell className="text-slate-500 font-mono text-sm">{cat.slug}</TableCell>}
                 {visibleColumns.includes('count') && <TableCell className="text-center"><Badge variant="secondary">{cat.count}</Badge></TableCell>}
                 {visibleColumns.includes('actions') && (
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                       <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(cat.slug)}>
-                        <ExternalLink size={16}/>
-                      </Button>
-                      <Link to={`/categories/${cat.id}/edit`}>
-                        <Button variant="ghost" size="icon"><Edit size={16}/></Button>
-                      </Link>
-                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}>
-                        <Trash2 size={16}/>
-                      </Button>
+                       <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(cat.slug)}><ExternalLink size={16}/></Button>
+                      <Link to={`/categories/${cat.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
+                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(cat.id)}><Trash2 size={16}/></Button>
                     </div>
                   </TableCell>
                 )}
@@ -625,6 +694,10 @@ const ProductCategoryForm = ({ isEdit = false }) => {
 // --- COMMENTS MANAGEMENT (SIMPLIFIED - KISS) ---
 const CommentsList = () => {
   const [comments, setComments] = useState(mockComments);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const toggleSelectAll = () => setSelectedIds(selectedIds.length === comments.length ? [] : comments.map(c => c.id));
+  const toggleSelectItem = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
 
   const handleDelete = (id: string) => {
     if(confirm('Xóa vĩnh viễn bình luận này?')) {
@@ -633,8 +706,16 @@ const CommentsList = () => {
     }
   };
 
+  const handleBulkDelete = () => {
+    if (confirm(`Xóa ${selectedIds.length} bình luận đã chọn?`)) {
+      setComments(prev => prev.filter(c => !selectedIds.includes(c.id)));
+      setSelectedIds([]);
+      toast.success(`Đã xóa ${selectedIds.length} bình luận`);
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
            <h1 className="text-2xl font-bold text-slate-900">Quản lý bình luận</h1>
@@ -642,10 +723,13 @@ const CommentsList = () => {
         </div>
       </div>
 
+      <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
+
       <Card>
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-[40px]"><SelectCheckbox checked={selectedIds.length === comments.length && comments.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < comments.length} /></TableHead>
               <TableHead className="w-[200px]">Người dùng</TableHead>
               <TableHead>Nội dung</TableHead>
               <TableHead className="w-[180px]">Bài viết / Sản phẩm</TableHead>
@@ -655,36 +739,34 @@ const CommentsList = () => {
           </TableHeader>
           <TableBody>
             {comments.map(comment => (
-              <TableRow key={comment.id}>
+              <TableRow key={comment.id} className={selectedIds.includes(comment.id) ? 'bg-accent/5' : ''}>
+                <TableCell><SelectCheckbox checked={selectedIds.includes(comment.id)} onChange={() => toggleSelectItem(comment.id)} /></TableCell>
                 <TableCell>
                    <div className="font-medium">{comment.author}</div>
                    <div className="text-xs text-slate-400">IP: 192.168.1.1</div>
                 </TableCell>
-                <TableCell>
-                  <p className="text-sm text-slate-700">{comment.content}</p>
-                </TableCell>
+                <TableCell><p className="text-sm text-slate-700">{comment.content}</p></TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 truncate max-w-[180px]">
                     <FileText size={12} /> {comment.target}
                   </div>
                 </TableCell>
-                <TableCell className="text-xs text-slate-500">
-                  {new Date(comment.created).toLocaleString('vi-VN')}
-                </TableCell>
+                <TableCell className="text-xs text-slate-500">{new Date(comment.created).toLocaleString('vi-VN')}</TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" title="Xóa" onClick={() => handleDelete(comment.id)}>
-                    <Trash2 size={16}/>
-                  </Button>
+                  <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" title="Xóa" onClick={() => handleDelete(comment.id)}><Trash2 size={16}/></Button>
                 </TableCell>
               </TableRow>
             ))}
             {comments.length === 0 && (
                <TableRow>
-                 <TableCell colSpan={5} className="h-24 text-center text-slate-500">Không có bình luận nào.</TableCell>
+                 <TableCell colSpan={6} className="h-24 text-center text-slate-500">Không có bình luận nào.</TableCell>
                </TableRow>
             )}
           </TableBody>
         </Table>
+        {comments.length > 0 && (
+          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">Hiển thị {comments.length} bình luận</div>
+        )}
       </Card>
     </div>
   );
@@ -693,48 +775,68 @@ const CommentsList = () => {
 
 // --- POSTS PAGES ---
 const PostsList = () => {
+  const [posts, setPosts] = useState(mockPosts);
   const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  const sortedPosts = React.useMemo(() => {
-    let sortableItems = [...mockPosts];
-    if (sortConfig.key) {
-      sortableItems.sort((a: any, b: any) => {
-        if (a[sortConfig.key!] < b[sortConfig.key!]) {
-          return sortConfig.direction === 'asc' ? -1 : 1;
-        }
-        if (a[sortConfig.key!] > b[sortConfig.key!]) {
-          return sortConfig.direction === 'asc' ? 1 : -1;
-        }
-        return 0;
-      });
+  const filteredPosts = React.useMemo(() => {
+    let data = [...posts];
+    if (searchTerm) {
+      data = data.filter(p => p.title.toLowerCase().includes(searchTerm.toLowerCase()));
     }
-    return sortableItems;
-  }, [sortConfig]);
+    if (filterStatus) {
+      data = data.filter(p => p.status === filterStatus);
+    }
+    return data;
+  }, [posts, searchTerm, filterStatus]);
+
+  const sortedPosts = useSortableData(filteredPosts, sortConfig);
 
   const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
+    setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc' }));
+  };
+
+  const toggleSelectAll = () => setSelectedIds(selectedIds.length === sortedPosts.length ? [] : sortedPosts.map(p => p.id));
+  const toggleSelectItem = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+
+  const handleDelete = (id: string) => {
+    if (confirm('Xóa bài viết này?')) {
+      setPosts(prev => prev.filter(p => p.id !== id));
+      toast.success('Đã xóa bài viết');
     }
-    setSortConfig({ key, direction });
+  };
+
+  const handleBulkDelete = () => {
+    if (confirm(`Xóa ${selectedIds.length} bài viết đã chọn?`)) {
+      setPosts(prev => prev.filter(p => !selectedIds.includes(p.id)));
+      setSelectedIds([]);
+      toast.success(`Đã xóa ${selectedIds.length} bài viết`);
+    }
   };
 
   const openFrontend = (id: string) => {
-    // Mock frontend URL
     window.open(`https://example.com/post/${id}`, '_blank');
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-slate-900">Quản lý bài viết</h1>
         <Link to="/posts/create"><Button className="gap-2"><Plus size={16}/> Thêm mới</Button></Link>
       </div>
+
+      <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
+
       <Card>
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4">
-          <Input placeholder="Tìm kiếm bài viết..." className="max-w-xs" />
-          <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <option>Tất cả trạng thái</option>
+          <div className="relative max-w-xs flex-1">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Input placeholder="Tìm kiếm bài viết..." className="pl-9" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          </div>
+          <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+            <option value="">Tất cả trạng thái</option>
             <option value="Published">Đã xuất bản</option>
             <option value="Draft">Bản nháp</option>
             <option value="Archived">Lưu trữ</option>
@@ -743,40 +845,18 @@ const PostsList = () => {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-[40px]"><SelectCheckbox checked={selectedIds.length === sortedPosts.length && sortedPosts.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < sortedPosts.length} /></TableHead>
               <TableHead className="w-[80px]">Thumbnail</TableHead>
-              <TableHead 
-                className="cursor-pointer hover:bg-slate-50 transition-colors select-none"
-                onClick={() => handleSort('title')}
-              >
-                <div className="flex items-center">
-                  Tiêu đề 
-                  <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === 'title' ? "text-slate-900" : "text-slate-300")} />
-                </div>
-              </TableHead>
-              <TableHead 
-                className="cursor-pointer hover:bg-slate-50 transition-colors select-none"
-                onClick={() => handleSort('category')}
-              >
-                 <div className="flex items-center">
-                  Danh mục
-                  <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === 'category' ? "text-slate-900" : "text-slate-300")} />
-                </div>
-              </TableHead>
-              <TableHead 
-                className="cursor-pointer hover:bg-slate-50 transition-colors select-none"
-                onClick={() => handleSort('status')}
-              >
-                 <div className="flex items-center">
-                  Trạng thái
-                  <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === 'status' ? "text-slate-900" : "text-slate-300")} />
-                </div>
-              </TableHead>
+              <SortableHeader label="Tiêu đề" sortKey="title" sortConfig={sortConfig} onSort={handleSort} />
+              <SortableHeader label="Danh mục" sortKey="category" sortConfig={sortConfig} onSort={handleSort} />
+              <SortableHeader label="Trạng thái" sortKey="status" sortConfig={sortConfig} onSort={handleSort} />
               <TableHead className="text-right">Hành động</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sortedPosts.map(post => (
-              <TableRow key={post.id}>
+              <TableRow key={post.id} className={selectedIds.includes(post.id) ? 'bg-accent/5' : ''}>
+                <TableCell><SelectCheckbox checked={selectedIds.includes(post.id)} onChange={() => toggleSelectItem(post.id)} /></TableCell>
                 <TableCell><img src={post.thumbnail} className="w-12 h-8 object-cover rounded" alt="" /></TableCell>
                 <TableCell className="font-medium max-w-[300px] truncate">{post.title}</TableCell>
                 <TableCell>{post.category}</TableCell>
@@ -787,21 +867,25 @@ const PostsList = () => {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Button 
-                      variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" 
-                      title="Xem bài viết"
-                      onClick={() => openFrontend(post.id)}
-                    >
-                      <ExternalLink size={16}/>
-                    </Button>
+                    <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem bài viết" onClick={() => openFrontend(post.id)}><ExternalLink size={16}/></Button>
                     <Link to={`/posts/${post.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
-                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600"><Trash2 size={16}/></Button>
+                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(post.id)}><Trash2 size={16}/></Button>
                   </div>
                 </TableCell>
               </TableRow>
             ))}
+            {sortedPosts.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                  {searchTerm || filterStatus ? 'Không tìm thấy kết quả phù hợp' : 'Chưa có bài viết nào'}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
+        {sortedPosts.length > 0 && (
+          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">Hiển thị {sortedPosts.length} / {posts.length} bài viết</div>
+        )}
       </Card>
     </div>
   );
@@ -897,9 +981,11 @@ const ProductsList = () => {
   const [filterCategory, setFilterCategory] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
-  const [visibleColumns, setVisibleColumns] = useState(['image', 'name', 'sku', 'price', 'stock', 'status', 'actions']);
+  const [visibleColumns, setVisibleColumns] = useState(['select', 'image', 'name', 'sku', 'price', 'stock', 'status', 'actions']);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const columns = [
+    { key: 'select', label: 'Chọn' },
     { key: 'image', label: 'Ảnh' },
     { key: 'name', label: 'Tên sản phẩm', required: true },
     { key: 'sku', label: 'SKU' },
@@ -934,6 +1020,9 @@ const ProductsList = () => {
 
   const sortedData = useSortableData(filteredData, sortConfig);
 
+  const toggleSelectAll = () => setSelectedIds(selectedIds.length === sortedData.length ? [] : sortedData.map(p => p.id));
+  const toggleSelectItem = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+
   const openFrontend = (id: string) => {
     window.open(`https://example.com/product/${id}`, '_blank');
   };
@@ -945,8 +1034,16 @@ const ProductsList = () => {
     }
   };
 
+  const handleBulkDelete = () => {
+    if (confirm(`Xóa ${selectedIds.length} sản phẩm đã chọn?`)) {
+      setProducts(prev => prev.filter(p => !selectedIds.includes(p.id)));
+      setSelectedIds([]);
+      toast.success(`Đã xóa ${selectedIds.length} sản phẩm`);
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
            <h1 className="text-2xl font-bold text-slate-900">Sản phẩm</h1>
@@ -954,6 +1051,9 @@ const ProductsList = () => {
         </div>
         <Link to="/products/create"><Button className="gap-2"><Plus size={16}/> Thêm sản phẩm</Button></Link>
       </div>
+
+      <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
+
       <Card>
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
           <div className="flex flex-wrap gap-3 flex-1">
@@ -977,6 +1077,7 @@ const ProductsList = () => {
         <Table>
           <TableHeader>
             <TableRow>
+              {visibleColumns.includes('select') && <TableHead className="w-[40px]"><SelectCheckbox checked={selectedIds.length === sortedData.length && sortedData.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < sortedData.length} /></TableHead>}
               {visibleColumns.includes('image') && <TableHead className="w-[60px]">Ảnh</TableHead>}
               {visibleColumns.includes('name') && <SortableHeader label="Tên sản phẩm" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
               {visibleColumns.includes('sku') && <SortableHeader label="SKU" sortKey="sku" sortConfig={sortConfig} onSort={handleSort} />}
@@ -989,7 +1090,8 @@ const ProductsList = () => {
           </TableHeader>
           <TableBody>
             {sortedData.map(product => (
-              <TableRow key={product.id}>
+              <TableRow key={product.id} className={selectedIds.includes(product.id) ? 'bg-accent/5' : ''}>
+                {visibleColumns.includes('select') && <TableCell><SelectCheckbox checked={selectedIds.includes(product.id)} onChange={() => toggleSelectItem(product.id)} /></TableCell>}
                 {visibleColumns.includes('image') && <TableCell><img src={product.image} className="w-10 h-10 object-cover rounded bg-slate-100" alt="" /></TableCell>}
                 {visibleColumns.includes('name') && <TableCell className="font-medium">{product.name}</TableCell>}
                 {visibleColumns.includes('sku') && <TableCell className="font-mono text-xs text-slate-500">{product.sku}</TableCell>}
@@ -1006,9 +1108,7 @@ const ProductsList = () => {
                 {visibleColumns.includes('actions') && (
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(product.id)}>
-                        <ExternalLink size={16}/>
-                      </Button>
+                      <Button variant="ghost" size="icon" className="text-blue-600 hover:text-blue-700" title="Xem trên web" onClick={() => openFrontend(product.id)}><ExternalLink size={16}/></Button>
                       <Link to={`/products/${product.id}/edit`}><Button variant="ghost" size="icon"><Edit size={16}/></Button></Link>
                       <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(product.id)}><Trash2 size={16}/></Button>
                     </div>
@@ -1188,9 +1288,11 @@ const CustomersList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
-  const [visibleColumns, setVisibleColumns] = useState(['customer', 'contact', 'orders', 'totalSpent', 'status', 'actions']);
+  const [visibleColumns, setVisibleColumns] = useState(['select', 'customer', 'contact', 'orders', 'totalSpent', 'status', 'actions']);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const columns = [
+    { key: 'select', label: 'Chọn' },
     { key: 'customer', label: 'Khách hàng', required: true },
     { key: 'contact', label: 'Liên hệ' },
     { key: 'orders', label: 'Đơn hàng' },
@@ -1221,6 +1323,9 @@ const CustomersList = () => {
 
   const sortedData = useSortableData(filteredData, sortConfig);
 
+  const toggleSelectAll = () => setSelectedIds(selectedIds.length === sortedData.length ? [] : sortedData.map(c => c.id));
+  const toggleSelectItem = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+
   const handleDelete = (id: string) => {
     if (confirm('Xóa khách hàng này?')) {
       setCustomers(prev => prev.filter(c => c.id !== id));
@@ -1228,8 +1333,16 @@ const CustomersList = () => {
     }
   };
 
+  const handleBulkDelete = () => {
+    if (confirm(`Xóa ${selectedIds.length} khách hàng đã chọn?`)) {
+      setCustomers(prev => prev.filter(c => !selectedIds.includes(c.id)));
+      setSelectedIds([]);
+      toast.success(`Đã xóa ${selectedIds.length} khách hàng`);
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-between items-center">
          <div>
            <h1 className="text-2xl font-bold text-slate-900">Khách hàng</h1>
@@ -1237,6 +1350,8 @@ const CustomersList = () => {
          </div>
          <Link to="/customers/create"><Button className="gap-2"><Plus size={16}/> Thêm mới</Button></Link>
       </div>
+
+      <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
 
       <Card>
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
@@ -1256,6 +1371,7 @@ const CustomersList = () => {
         <Table>
           <TableHeader>
             <TableRow>
+              {visibleColumns.includes('select') && <TableHead className="w-[40px]"><SelectCheckbox checked={selectedIds.length === sortedData.length && sortedData.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < sortedData.length} /></TableHead>}
               {visibleColumns.includes('customer') && <SortableHeader label="Khách hàng" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
               {visibleColumns.includes('contact') && <TableHead>Liên hệ</TableHead>}
               {visibleColumns.includes('orders') && <SortableHeader label="Đơn hàng" sortKey="ordersCount" sortConfig={sortConfig} onSort={handleSort} className="text-center" />}
@@ -1267,7 +1383,8 @@ const CustomersList = () => {
           </TableHeader>
           <TableBody>
             {sortedData.map(cus => (
-               <TableRow key={cus.id}>
+               <TableRow key={cus.id} className={selectedIds.includes(cus.id) ? 'bg-accent/5' : ''}>
+                  {visibleColumns.includes('select') && <TableCell><SelectCheckbox checked={selectedIds.includes(cus.id)} onChange={() => toggleSelectItem(cus.id)} /></TableCell>}
                   {visibleColumns.includes('customer') && (
                     <TableCell>
                        <div className="flex items-center gap-3">
@@ -1469,6 +1586,23 @@ const CustomerForm = ({ isEdit = false }) => {
 // --- USERS & ROLES MANAGEMENT ---
 const UsersList = () => {
    const [users, setUsers] = useState(mockUsers);
+   const [searchTerm, setSearchTerm] = useState('');
+   const [filterRole, setFilterRole] = useState('');
+   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+   const filteredData = React.useMemo(() => {
+      let data = [...users];
+      if (searchTerm) {
+         data = data.filter(u => u.name.toLowerCase().includes(searchTerm.toLowerCase()) || u.email.toLowerCase().includes(searchTerm.toLowerCase()));
+      }
+      if (filterRole) {
+         data = data.filter(u => u.roleId === filterRole);
+      }
+      return data;
+   }, [users, searchTerm, filterRole]);
+
+   const toggleSelectAll = () => setSelectedIds(selectedIds.length === filteredData.length ? [] : filteredData.map(u => u.id));
+   const toggleSelectItem = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
 
    const handleDelete = (id: string) => {
       if(confirm('Bạn có chắc muốn xóa người dùng này?')) {
@@ -1477,8 +1611,16 @@ const UsersList = () => {
       }
    };
 
+   const handleBulkDelete = () => {
+      if (confirm(`Xóa ${selectedIds.length} người dùng đã chọn?`)) {
+         setUsers(prev => prev.filter(u => !selectedIds.includes(u.id)));
+         setSelectedIds([]);
+         toast.success(`Đã xóa ${selectedIds.length} người dùng`);
+      }
+   };
+
    return (
-      <div className="space-y-6">
+      <div className="space-y-4">
          <div className="flex justify-between items-center">
             <div>
                <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
@@ -1487,10 +1629,15 @@ const UsersList = () => {
             <Link to="/users/create"><Button className="gap-2"><Plus size={16}/> Thêm User</Button></Link>
          </div>
 
+         <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
+
          <Card>
             <div className="p-4 border-b border-slate-100 flex gap-4">
-               <Input placeholder="Tìm kiếm theo tên, email..." className="max-w-xs" />
-               <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+               <div className="relative max-w-xs flex-1">
+                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Input placeholder="Tìm kiếm theo tên, email..." className="pl-9" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+               </div>
+               <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" value={filterRole} onChange={(e) => setFilterRole(e.target.value)}>
                   <option value="">Tất cả vai trò</option>
                   {mockRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                </select>
@@ -1498,6 +1645,7 @@ const UsersList = () => {
             <Table>
                <TableHeader>
                   <TableRow>
+                     <TableHead className="w-[40px]"><SelectCheckbox checked={selectedIds.length === filteredData.length && filteredData.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < filteredData.length} /></TableHead>
                      <TableHead>Người dùng</TableHead>
                      <TableHead>Vai trò</TableHead>
                      <TableHead>Trạng thái</TableHead>
@@ -1506,8 +1654,9 @@ const UsersList = () => {
                   </TableRow>
                </TableHeader>
                <TableBody>
-                  {users.map(user => (
-                     <TableRow key={user.id}>
+                  {filteredData.map(user => (
+                     <TableRow key={user.id} className={selectedIds.includes(user.id) ? 'bg-accent/5' : ''}>
+                        <TableCell><SelectCheckbox checked={selectedIds.includes(user.id)} onChange={() => toggleSelectItem(user.id)} /></TableCell>
                         <TableCell>
                            <div className="flex items-center gap-3">
                               <img src={user.avatar} className="w-9 h-9 rounded-full object-cover" />
@@ -1536,8 +1685,18 @@ const UsersList = () => {
                         </TableCell>
                      </TableRow>
                   ))}
+                  {filteredData.length === 0 && (
+                     <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                           {searchTerm || filterRole ? 'Không tìm thấy kết quả phù hợp' : 'Chưa có người dùng nào'}
+                        </TableCell>
+                     </TableRow>
+                  )}
                </TableBody>
             </Table>
+            {filteredData.length > 0 && (
+               <div className="p-4 border-t border-slate-100 text-sm text-slate-500">Hiển thị {filteredData.length} / {users.length} người dùng</div>
+            )}
          </Card>
       </div>
    )
@@ -1630,9 +1789,11 @@ const RolesList = () => {
    const [searchTerm, setSearchTerm] = useState('');
    const [filterType, setFilterType] = useState('');
    const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
-   const [visibleColumns, setVisibleColumns] = useState(['name', 'description', 'usersCount', 'type', 'actions']);
+   const [visibleColumns, setVisibleColumns] = useState(['select', 'name', 'description', 'usersCount', 'type', 'actions']);
+   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
    const columns = [
+      { key: 'select', label: 'Chọn' },
       { key: 'name', label: 'Tên vai trò', required: true },
       { key: 'description', label: 'Mô tả' },
       { key: 'usersCount', label: 'Số người dùng' },
@@ -1663,6 +1824,11 @@ const RolesList = () => {
 
    const sortedData = useSortableData(filteredData, sortConfig);
 
+   // Only allow selecting non-system roles
+   const selectableRoles = sortedData.filter(r => !r.isSystem);
+   const toggleSelectAll = () => setSelectedIds(selectedIds.length === selectableRoles.length ? [] : selectableRoles.map(r => r.id));
+   const toggleSelectItem = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+
    const handleDelete = (id: string) => {
       const role = roles.find(r => r.id === id);
       if (role?.isSystem) {
@@ -1675,8 +1841,16 @@ const RolesList = () => {
       }
    };
 
+   const handleBulkDelete = () => {
+      if (confirm(`Xóa ${selectedIds.length} vai trò đã chọn?`)) {
+         setRoles(prev => prev.filter(r => !selectedIds.includes(r.id)));
+         setSelectedIds([]);
+         toast.success(`Đã xóa ${selectedIds.length} vai trò`);
+      }
+   };
+
    return (
-      <div className="space-y-6">
+      <div className="space-y-4">
          <div className="flex justify-between items-center">
             <div>
                <h1 className="text-2xl font-bold text-slate-900">Phân quyền vai trò</h1>
@@ -1684,6 +1858,8 @@ const RolesList = () => {
             </div>
             <Link to="/roles/create"><Button className="gap-2"><Plus size={16}/> Thêm vai trò</Button></Link>
          </div>
+
+         <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
 
          <Card>
             <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
@@ -1703,6 +1879,7 @@ const RolesList = () => {
             <Table>
                <TableHeader>
                   <TableRow>
+                     {visibleColumns.includes('select') && <TableHead className="w-[40px]"><SelectCheckbox checked={selectedIds.length === selectableRoles.length && selectableRoles.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < selectableRoles.length} /></TableHead>}
                      {visibleColumns.includes('name') && <SortableHeader label="Tên vai trò" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
                      {visibleColumns.includes('description') && <TableHead>Mô tả</TableHead>}
                      {visibleColumns.includes('usersCount') && <SortableHeader label="Số người dùng" sortKey="usersCount" sortConfig={sortConfig} onSort={handleSort} className="text-center" />}
@@ -1712,7 +1889,16 @@ const RolesList = () => {
                </TableHeader>
                <TableBody>
                   {sortedData.map(role => (
-                     <TableRow key={role.id}>
+                     <TableRow key={role.id} className={selectedIds.includes(role.id) ? 'bg-accent/5' : ''}>
+                        {visibleColumns.includes('select') && (
+                           <TableCell>
+                              {role.isSystem ? (
+                                 <span className="w-4 h-4 block" title="Không thể chọn vai trò hệ thống" />
+                              ) : (
+                                 <SelectCheckbox checked={selectedIds.includes(role.id)} onChange={() => toggleSelectItem(role.id)} />
+                              )}
+                           </TableCell>
+                        )}
                         {visibleColumns.includes('name') && (
                            <TableCell>
                               <div className="flex items-center gap-2">
@@ -2104,6 +2290,12 @@ const COMPONENT_TYPES = [
 
 const HomeComponentsList = () => {
   const [components, setComponents] = useState(mockHomeComponents);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const sortedComponents = [...components].sort((a,b) => a.order - b.order);
+
+  const toggleSelectAll = () => setSelectedIds(selectedIds.length === sortedComponents.length ? [] : sortedComponents.map(c => c.id));
+  const toggleSelectItem = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
 
   const handleDelete = (id: string) => {
     if(confirm('Xóa component này khỏi trang chủ?')) {
@@ -2112,12 +2304,20 @@ const HomeComponentsList = () => {
     }
   };
 
+  const handleBulkDelete = () => {
+    if (confirm(`Xóa ${selectedIds.length} component đã chọn?`)) {
+      setComponents(prev => prev.filter(c => !selectedIds.includes(c.id)));
+      setSelectedIds([]);
+      toast.success(`Đã xóa ${selectedIds.length} component`);
+    }
+  };
+
   const toggleActive = (id: string) => {
     setComponents(prev => prev.map(c => c.id === id ? { ...c, active: !c.active } : c));
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
            <h1 className="text-2xl font-bold text-slate-900">Giao diện Trang chủ</h1>
@@ -2126,10 +2326,13 @@ const HomeComponentsList = () => {
         <Link to="/home-components/create"><Button className="gap-2 bg-accent"><Plus size={16}/> Thêm Component</Button></Link>
       </div>
 
+      <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
+
       <Card>
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-[40px]"><SelectCheckbox checked={selectedIds.length === sortedComponents.length && sortedComponents.length > 0} onChange={toggleSelectAll} indeterminate={selectedIds.length > 0 && selectedIds.length < sortedComponents.length} /></TableHead>
               <TableHead className="w-[50px]">TT</TableHead>
               <TableHead>Tên Component</TableHead>
               <TableHead>Loại</TableHead>
@@ -2138,10 +2341,11 @@ const HomeComponentsList = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {components.sort((a,b) => a.order - b.order).map((comp, index) => {
+            {sortedComponents.map((comp, index) => {
               const TypeIcon = COMPONENT_TYPES.find(t => t.value === comp.type)?.icon || Grid;
               return (
-                <TableRow key={comp.id}>
+                <TableRow key={comp.id} className={selectedIds.includes(comp.id) ? 'bg-accent/5' : ''}>
+                  <TableCell><SelectCheckbox checked={selectedIds.includes(comp.id)} onChange={() => toggleSelectItem(comp.id)} /></TableCell>
                   <TableCell className="font-medium text-slate-500">{index + 1}</TableCell>
                   <TableCell>
                     <div className="font-medium">{comp.title}</div>
@@ -2176,8 +2380,16 @@ const HomeComponentsList = () => {
                 </TableRow>
               )
             })}
+            {sortedComponents.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-8 text-slate-500">Chưa có component nào</TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
+        {sortedComponents.length > 0 && (
+          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">Hiển thị {sortedComponents.length} component</div>
+        )}
       </Card>
     </div>
   );
