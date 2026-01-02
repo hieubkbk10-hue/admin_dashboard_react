@@ -3924,8 +3924,7 @@ const SettingsPage = () => {
   const tabs = [
     { id: 'general', label: 'Chung' },
     { id: 'contact', label: 'Liên hệ' },
-    { id: 'email', label: 'Cấu hình Email' },
-    { id: 'seo', label: 'SEO & Analytics' },
+    { id: 'seo', label: 'SEO' },
   ];
 
   return (
@@ -4008,67 +4007,6 @@ const SettingsPage = () => {
                 </div>
               </CardContent>
             </Card>
-          )}
-
-          {activeTab === 'email' && (
-            <>
-              <Card>
-                <CardHeader><CardTitle>Cấu hình SMTP</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>SMTP Host</Label>
-                      <Input defaultValue="smtp.gmail.com" placeholder="smtp.example.com" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>SMTP Port</Label>
-                      <Input defaultValue="587" placeholder="587" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Username</Label>
-                      <Input defaultValue="noreply@vietadmin.com" placeholder="email@example.com" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Password</Label>
-                      <Input type="password" defaultValue="••••••••" placeholder="Mật khẩu SMTP" />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Mã hóa</Label>
-                    <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
-                      <option value="tls">TLS</option>
-                      <option value="ssl">SSL</option>
-                      <option value="none">Không mã hóa</option>
-                    </select>
-                  </div>
-                  <div className="flex items-center gap-2 pt-2">
-                    <Button variant="outline" size="sm" onClick={() => toast.success("Gửi email test thành công!")}>
-                      <Mail size={14} className="mr-2" /> Gửi email test
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader><CardTitle>Email gửi đi</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Tên người gửi</Label>
-                    <Input defaultValue="VietAdmin Shop" placeholder="Tên hiển thị" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Email người gửi</Label>
-                    <Input defaultValue="noreply@vietadmin.com" placeholder="noreply@example.com" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Email nhận thông báo đơn hàng</Label>
-                    <Input defaultValue="orders@vietadmin.com" placeholder="orders@example.com" />
-                  </div>
-                </CardContent>
-              </Card>
-            </>
           )}
 
           {activeTab === 'seo' && (
