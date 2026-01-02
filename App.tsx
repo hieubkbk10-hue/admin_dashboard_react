@@ -45,11 +45,11 @@ const ColumnToggle = ({ columns, visibleColumns, onToggle }: {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 w-56 bg-white border border-slate-200 rounded-lg shadow-lg z-50 py-2">
-            <div className="px-3 py-2 border-b border-slate-100 text-xs font-medium text-slate-500 uppercase">Chọn cột hiển thị</div>
+          <div className="absolute right-0 top-full mt-1 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-50 py-2">
+            <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">Chọn cột hiển thị</div>
             {columns.map(col => (
               <label key={col.key} className={cn(
-                "flex items-center gap-3 px-3 py-2 hover:bg-slate-50 cursor-pointer",
+                "flex items-center gap-3 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer",
                 col.required && "opacity-50 cursor-not-allowed"
               )}>
                 <input
@@ -57,9 +57,9 @@ const ColumnToggle = ({ columns, visibleColumns, onToggle }: {
                   checked={visibleColumns.includes(col.key)}
                   onChange={() => !col.required && onToggle(col.key)}
                   disabled={col.required}
-                  className="w-4 h-4 rounded border-slate-300 text-accent focus:ring-accent"
+                  className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-accent focus:ring-accent"
                 />
-                <span className="text-sm">{col.label}</span>
+                <span className="text-sm text-slate-700 dark:text-slate-300">{col.label}</span>
                 {col.required && <span className="text-xs text-slate-400 ml-auto">Bắt buộc</span>}
               </label>
             ))}
@@ -79,12 +79,12 @@ const SortableHeader = ({ label, sortKey, sortConfig, onSort, className }: {
   className?: string;
 }) => (
   <TableHead
-    className={cn("cursor-pointer hover:bg-slate-50 transition-colors select-none", className)}
+    className={cn("cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors select-none", className)}
     onClick={() => onSort(sortKey)}
   >
     <div className="flex items-center">
       {label}
-      <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === sortKey ? "text-slate-900" : "text-slate-300")} />
+      <ArrowUpDown size={14} className={cn("ml-2", sortConfig.key === sortKey ? "text-slate-900 dark:text-slate-100" : "text-slate-300 dark:text-slate-600")} />
     </div>
   </TableHead>
 );
@@ -226,8 +226,8 @@ const PostCategoriesList = () => {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">Danh mục bài viết</h1>
-           <p className="text-sm text-slate-500">Quản lý phân loại nội dung cho website</p>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Danh mục bài viết</h1>
+           <p className="text-sm text-slate-500 dark:text-slate-400">Quản lý phân loại nội dung cho website</p>
         </div>
         <Link to="/post-categories/create"><Button className="gap-2"><Plus size={16}/> Thêm danh mục</Button></Link>
       </div>
@@ -235,7 +235,7 @@ const PostCategoriesList = () => {
       <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
       
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-4 justify-between">
           <div className="flex gap-4 flex-1">
             <div className="relative max-w-xs flex-1">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -288,7 +288,7 @@ const PostCategoriesList = () => {
           </TableBody>
         </Table>
         {sortedData.length > 0 && (
-          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">
             Hiển thị {sortedData.length} / {categories.length} danh mục
           </div>
         )}
@@ -335,7 +335,7 @@ const PostCategoryForm = ({ isEdit = false }) => {
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'}</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'}</h1>
           <Link to="/post-categories" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
         </div>
         {isEdit && (
@@ -378,7 +378,7 @@ const PostCategoryForm = ({ isEdit = false }) => {
               </div>
             </CardContent>
             
-            <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-lg flex justify-end gap-3">
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 rounded-b-lg flex justify-end gap-3">
                <Button type="button" variant="ghost" onClick={() => navigate('/post-categories')}>Hủy bỏ</Button>
                <Button type="submit" className="bg-accent">{isEdit ? 'Lưu thay đổi' : 'Tạo danh mục'}</Button>
             </div>
@@ -484,7 +484,7 @@ const ProductCategoriesList = () => {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">Danh mục sản phẩm</h1>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Danh mục sản phẩm</h1>
            <p className="text-sm text-slate-500">Tổ chức cây thư mục cho cửa hàng</p>
         </div>
         <Link to="/categories/create"><Button className="gap-2"><Plus size={16}/> Thêm danh mục</Button></Link>
@@ -493,7 +493,7 @@ const ProductCategoriesList = () => {
       <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
       
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-4 justify-between">
           <div className="relative max-w-xs flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input placeholder="Tìm kiếm danh mục..." className="pl-9" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
@@ -538,7 +538,7 @@ const ProductCategoriesList = () => {
           </TableBody>
         </Table>
         {sortedData.length > 0 && (
-          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">
             Hiển thị {sortedData.length} / {categories.length} danh mục
           </div>
         )}
@@ -586,7 +586,7 @@ const ProductCategoryForm = ({ isEdit = false }) => {
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'}</h1>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'}</h1>
            <Link to="/categories" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
         </div>
          {isEdit && (
@@ -643,7 +643,7 @@ const ProductCategoryForm = ({ isEdit = false }) => {
               </div>
             </CardContent>
             
-            <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-lg flex justify-end gap-3">
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 rounded-b-lg flex justify-end gap-3">
               <Button type="button" variant="ghost" onClick={() => navigate('/categories')}>Hủy bỏ</Button>
               <Button type="submit" className="bg-accent">{isEdit ? 'Lưu thay đổi' : 'Tạo danh mục'}</Button>
             </div>
@@ -718,7 +718,7 @@ const CommentsList = () => {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">Quản lý bình luận</h1>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Quản lý bình luận</h1>
            <p className="text-sm text-slate-500">Xem danh sách bình luận mới nhất</p>
         </div>
       </div>
@@ -765,7 +765,7 @@ const CommentsList = () => {
           </TableBody>
         </Table>
         {comments.length > 0 && (
-          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">Hiển thị {comments.length} bình luận</div>
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">Hiển thị {comments.length} bình luận</div>
         )}
       </Card>
     </div>
@@ -823,14 +823,14 @@ const PostsList = () => {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-slate-900">Quản lý bài viết</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Quản lý bài viết</h1>
         <Link to="/posts/create"><Button className="gap-2"><Plus size={16}/> Thêm mới</Button></Link>
       </div>
 
       <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-4">
           <div className="relative max-w-xs flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input placeholder="Tìm kiếm bài viết..." className="pl-9" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
@@ -884,7 +884,7 @@ const PostsList = () => {
           </TableBody>
         </Table>
         {sortedPosts.length > 0 && (
-          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">Hiển thị {sortedPosts.length} / {posts.length} bài viết</div>
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">Hiển thị {sortedPosts.length} / {posts.length} bài viết</div>
         )}
       </Card>
     </div>
@@ -907,7 +907,7 @@ const PostForm = ({ isEdit = false }) => {
     <form onSubmit={handleSubmit} className="space-y-6 pb-20">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Chỉnh sửa bài viết' : 'Thêm bài viết mới'}</h1>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Chỉnh sửa bài viết' : 'Thêm bài viết mới'}</h1>
            <div className="text-sm text-slate-500 mt-1">{isEdit ? 'Cập nhật nội dung bài viết hiện có' : 'Tạo nội dung mới cho website'}</div>
         </div>
       </div>
@@ -971,7 +971,7 @@ const PostForm = ({ isEdit = false }) => {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 lg:left-[260px] right-0 p-4 bg-white border-t border-slate-200 flex justify-between items-center z-10">
+      <div className="fixed bottom-0 left-0 lg:left-[260px] right-0 p-4 bg-white dark:bg-slate-900 border-t border-slate-200 flex justify-between items-center z-10">
         <Button type="button" variant="ghost" onClick={() => navigate('/posts')}>Hủy bỏ</Button>
         <div className="flex gap-2">
           <Button type="button" variant="secondary">Lưu nháp</Button>
@@ -1054,8 +1054,8 @@ const ProductsList = () => {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">Sản phẩm</h1>
-           <p className="text-sm text-slate-500">Quản lý kho hàng và thông tin sản phẩm</p>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Sản phẩm</h1>
+           <p className="text-sm text-slate-500 dark:text-slate-400">Quản lý kho hàng và thông tin sản phẩm</p>
         </div>
         <Link to="/products/create"><Button className="gap-2"><Plus size={16}/> Thêm sản phẩm</Button></Link>
       </div>
@@ -1063,7 +1063,7 @@ const ProductsList = () => {
       <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-4 justify-between">
           <div className="flex flex-wrap gap-3 flex-1">
             <div className="relative max-w-xs">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1134,7 +1134,7 @@ const ProductsList = () => {
           </TableBody>
         </Table>
         {sortedData.length > 0 && (
-          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">
             Hiển thị {sortedData.length} / {products.length} sản phẩm
           </div>
         )}
@@ -1159,14 +1159,14 @@ const ProductForm = ({ isEdit = false }) => {
     <form onSubmit={handleSubmit} className="space-y-6 pb-20">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}</h1>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}</h1>
            <div className="text-sm text-slate-500 mt-1">{isEdit ? `Cập nhật thông tin: ${currentProduct?.name}` : 'Tạo mới sản phẩm vào kho hàng'}</div>
         </div>
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white border-b border-slate-200 sticky top-16 z-10 flex gap-6 px-4">
+          <div className="bg-white dark:bg-slate-900 border-b border-slate-200 sticky top-16 z-10 flex gap-6 px-4">
              {['general', 'pricing', 'images'].map(tab => (
                <button 
                  key={tab}
@@ -1280,7 +1280,7 @@ const ProductForm = ({ isEdit = false }) => {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 lg:left-[260px] right-0 p-4 bg-white border-t border-slate-200 flex justify-between items-center z-10">
+      <div className="fixed bottom-0 left-0 lg:left-[260px] right-0 p-4 bg-white dark:bg-slate-900 border-t border-slate-200 flex justify-between items-center z-10">
         <Button type="button" variant="ghost" onClick={() => navigate('/products')}>Hủy bỏ</Button>
         <div className="flex gap-2">
           <Button type="submit" className="bg-accent hover:bg-accent/90">{isEdit ? 'Lưu thay đổi' : 'Tạo sản phẩm'}</Button>
@@ -1353,7 +1353,7 @@ const CustomersList = () => {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
          <div>
-           <h1 className="text-2xl font-bold text-slate-900">Khách hàng</h1>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Khách hàng</h1>
            <p className="text-sm text-slate-500">Danh sách người dùng và lịch sử mua hàng</p>
          </div>
          <Link to="/customers/create"><Button className="gap-2"><Plus size={16}/> Thêm mới</Button></Link>
@@ -1362,7 +1362,7 @@ const CustomersList = () => {
       <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-4 justify-between">
           <div className="flex flex-wrap gap-3 flex-1">
             <div className="relative max-w-xs">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1435,7 +1435,7 @@ const CustomersList = () => {
           </TableBody>
         </Table>
         {sortedData.length > 0 && (
-          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">
             Hiển thị {sortedData.length} / {customers.length} khách hàng
           </div>
         )}
@@ -1461,7 +1461,7 @@ const CustomerForm = ({ isEdit = false }) => {
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
        <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Thông tin khách hàng' : 'Thêm khách hàng'}</h1>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Thông tin khách hàng' : 'Thêm khách hàng'}</h1>
            <Link to="/customers" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
         </div>
       </div>
@@ -1478,7 +1478,7 @@ const CustomerForm = ({ isEdit = false }) => {
                   <p className="text-slate-500 text-sm mb-4">{customer?.email || 'email@example.com'}</p>
                   
                   {isEdit && (
-                     <div className="grid grid-cols-2 gap-4 w-full border-t border-slate-100 pt-4">
+                     <div className="grid grid-cols-2 gap-4 w-full border-t border-slate-100 dark:border-slate-800 pt-4">
                         <div>
                            <div className="text-xl font-bold text-slate-900">{customer?.ordersCount}</div>
                            <div className="text-xs text-slate-500">Đơn hàng</div>
@@ -1631,8 +1631,8 @@ const UsersList = () => {
       <div className="space-y-4">
          <div className="flex justify-between items-center">
             <div>
-               <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
-               <p className="text-sm text-slate-500">Quản lý tài khoản truy cập vào Admin</p>
+               <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Người dùng hệ thống</h1>
+               <p className="text-sm text-slate-500 dark:text-slate-400">Quản lý tài khoản truy cập vào Admin</p>
             </div>
             <Link to="/users/create"><Button className="gap-2"><Plus size={16}/> Thêm User</Button></Link>
          </div>
@@ -1640,7 +1640,7 @@ const UsersList = () => {
          <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
 
          <Card>
-            <div className="p-4 border-b border-slate-100 flex gap-4">
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex gap-4">
                <div className="relative max-w-xs flex-1">
                   <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <Input placeholder="Tìm kiếm theo tên, email..." className="pl-9" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
@@ -1703,7 +1703,7 @@ const UsersList = () => {
                </TableBody>
             </Table>
             {filteredData.length > 0 && (
-               <div className="p-4 border-t border-slate-100 text-sm text-slate-500">Hiển thị {filteredData.length} / {users.length} người dùng</div>
+               <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">Hiển thị {filteredData.length} / {users.length} người dùng</div>
             )}
          </Card>
       </div>
@@ -1725,7 +1725,7 @@ const UserForm = ({ isEdit = false }) => {
       <div className="max-w-2xl mx-auto space-y-6 pb-20">
          <div className="flex justify-between items-center">
             <div>
-               <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Sửa thông tin User' : 'Thêm User mới'}</h1>
+               <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Sửa thông tin User' : 'Thêm User mới'}</h1>
                <Link to="/users" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
             </div>
          </div>
@@ -1774,7 +1774,7 @@ const UserForm = ({ isEdit = false }) => {
                      </div>
                   </div>
 
-                  <div className="space-y-2 pt-4 border-t border-slate-100">
+                  <div className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800">
                      <Label>Mật khẩu {isEdit && <span className="text-xs font-normal text-slate-500">(Để trống nếu không đổi)</span>}</Label>
                      <div className="relative">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
@@ -1861,7 +1861,7 @@ const RolesList = () => {
       <div className="space-y-4">
          <div className="flex justify-between items-center">
             <div>
-               <h1 className="text-2xl font-bold text-slate-900">Phân quyền vai trò</h1>
+               <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Phân quyền vai trò</h1>
                <p className="text-sm text-slate-500">Định nghĩa quyền truy cập cho từng nhóm người dùng</p>
             </div>
             <Link to="/roles/create"><Button className="gap-2"><Plus size={16}/> Thêm vai trò</Button></Link>
@@ -1870,7 +1870,7 @@ const RolesList = () => {
          <BulkActionBar selectedCount={selectedIds.length} onDelete={handleBulkDelete} onClearSelection={() => setSelectedIds([])} />
 
          <Card>
-            <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-4 justify-between">
                <div className="flex flex-wrap gap-3 flex-1">
                   <div className="relative max-w-xs">
                      <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1965,7 +1965,7 @@ const RolesList = () => {
                </TableBody>
             </Table>
             {sortedData.length > 0 && (
-               <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+               <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">
                   Hiển thị {sortedData.length} / {roles.length} vai trò
                </div>
             )}
@@ -2021,7 +2021,7 @@ const RoleForm = ({ isEdit = false }) => {
       <div className="max-w-4xl mx-auto space-y-6 pb-20">
          <div className="flex justify-between items-center">
             <div>
-               <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Cập nhật vai trò' : 'Tạo vai trò mới'}</h1>
+               <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Cập nhật vai trò' : 'Tạo vai trò mới'}</h1>
                <Link to="/roles" className="text-sm text-blue-600 hover:underline">Quay lại danh sách</Link>
             </div>
          </div>
@@ -2087,7 +2087,7 @@ const RoleForm = ({ isEdit = false }) => {
                         })}
                      </TableBody>
                   </Table>
-                  <div className="p-4 border-t border-slate-100 flex justify-end">
+                  <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                      <Button className="bg-accent" onClick={() => { toast.success("Đã lưu phân quyền"); navigate('/roles'); }}>
                         Lưu cấu hình
                      </Button>
@@ -2194,8 +2194,8 @@ const MenuBuilder = () => {
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">Header Menu</h1>
-           <p className="text-sm text-slate-500">Quản lý các liên kết hiển thị trên thanh điều hướng chính (Header)</p>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Header Menu</h1>
+           <p className="text-sm text-slate-500 dark:text-slate-400">Quản lý các liên kết hiển thị trên thanh điều hướng chính (Header)</p>
         </div>
         <Button className="gap-2 bg-accent" onClick={() => toast.success("Đã lưu menu thành công")}>
             <Save size={16}/> Lưu thay đổi
@@ -2212,7 +2212,7 @@ const MenuBuilder = () => {
               onDragOver={(e) => handleDragOver(e, index)}
               onDrop={(e) => handleDrop(e, index)}
               className={cn(
-                "flex items-center gap-3 p-3 bg-white border rounded-lg shadow-sm group transition-all cursor-default",
+                "flex items-center gap-3 p-3 bg-white dark:bg-slate-900 border rounded-lg shadow-sm group transition-all cursor-default",
                 item.depth === 1 ? "ml-8 border-l-4 border-l-accent/20" : "",
                 item.depth === 2 ? "ml-16 border-l-4 border-l-accent/40" : "border-slate-200",
                 draggedIndex === index ? "opacity-50 border-dashed border-slate-400" : ""
@@ -2328,8 +2328,8 @@ const HomeComponentsList = () => {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-           <h1 className="text-2xl font-bold text-slate-900">Giao diện Trang chủ</h1>
-           <p className="text-sm text-slate-500">Quản lý các khối nội dung hiển thị trên trang chủ</p>
+           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Giao diện Trang chủ</h1>
+           <p className="text-sm text-slate-500 dark:text-slate-400">Quản lý các khối nội dung hiển thị trên trang chủ</p>
         </div>
         <Link to="/home-components/create"><Button className="gap-2 bg-accent"><Plus size={16}/> Thêm Component</Button></Link>
       </div>
@@ -2396,7 +2396,7 @@ const HomeComponentsList = () => {
           </TableBody>
         </Table>
         {sortedComponents.length > 0 && (
-          <div className="p-4 border-t border-slate-100 text-sm text-slate-500">Hiển thị {sortedComponents.length} component</div>
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500">Hiển thị {sortedComponents.length} component</div>
         )}
       </Card>
     </div>
@@ -2412,7 +2412,7 @@ const LayoutOption = ({ value, label, current, onChange }: { value: string, labe
       current === value ? "border-accent bg-accent/5 ring-1 ring-accent" : "border-slate-200"
     )}
   >
-     <div className="h-10 w-16 bg-white border border-slate-100 rounded shadow-sm flex items-center justify-center overflow-hidden">
+     <div className="h-10 w-16 bg-white dark:bg-slate-900 border border-slate-100 rounded shadow-sm flex items-center justify-center overflow-hidden">
         {/* CSS representation of layouts */}
         {value === 'split-left' && (
           <div className="flex w-full h-full p-1 gap-1">
@@ -2678,7 +2678,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
     switch(type) {
       case 'Hero':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="flex justify-between items-center mb-2">
               <h3 className="font-medium">Danh sách Banner (Slider)</h3>
               <Button type="button" variant="outline" size="sm" onClick={handleAddSlide} className="gap-2 h-8">
@@ -2745,7 +2745,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
         );
       case 'Stats':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <h3 className="font-medium">Số liệu thống kê</h3>
             {[1, 2, 3, 4].map(i => (
               <div key={i} className="flex gap-4 items-end">
@@ -2764,7 +2764,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
       case 'ProductList':
       case 'ServiceList':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <h3 className="font-medium">Nguồn dữ liệu</h3>
             
             <div className="flex gap-4 mb-4">
@@ -2888,7 +2888,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
         );
       case 'Blog':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <h3 className="font-medium">Nguồn dữ liệu tin tức</h3>
             
             <div className="flex gap-4 mb-4">
@@ -3014,7 +3014,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
       case 'Gallery':
       case 'TrustBadges':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <h3 className="font-medium">Danh sách hình ảnh</h3>
             
             <div className="space-y-3">
@@ -3086,7 +3086,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
         );
       case 'FAQ':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="flex justify-between items-center mb-2">
               <h3 className="font-medium">Danh sách Câu hỏi thường gặp</h3>
               <Button type="button" variant="outline" size="sm" onClick={handleAddFaq} className="gap-2 h-8">
@@ -3165,7 +3165,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
         );
       case 'About':
         return (
-          <div className="space-y-6 border-t border-slate-100 pt-4">
+          <div className="space-y-6 border-t border-slate-100 dark:border-slate-800 pt-4">
              {/* Layout Selection */}
              <div>
                <Label className="mb-3 block text-base">Giao diện hiển thị</Label>
@@ -3311,7 +3311,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
         );
       case 'CTA':
         return (
-           <div className="space-y-4 border-t border-slate-100 pt-4">
+           <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <h3 className="font-medium">Nội dung CTA</h3>
             <div className="space-y-2">
               <Label>Tiêu đề</Label>
@@ -3342,7 +3342,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
           : (items: typeof benefitsConfig.items) => setBenefitsConfig({...benefitsConfig, items});
         
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="flex justify-between items-center">
               <h3 className="font-medium">{isServices ? 'Danh sách dịch vụ' : 'Danh sách lợi ích'}</h3>
               <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
@@ -3411,7 +3411,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
 
       case 'Testimonials':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="flex justify-between items-center">
               <h3 className="font-medium">Đánh giá từ khách hàng</h3>
               <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
@@ -3476,7 +3476,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
 
       case 'Pricing':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="flex justify-between items-center">
               <h3 className="font-medium">Các gói dịch vụ</h3>
               <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
@@ -3532,7 +3532,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
 
       case 'CaseStudy':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="flex justify-between items-center">
               <h3 className="font-medium">Dự án tiêu biểu</h3>
               <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
@@ -3592,7 +3592,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
 
       case 'Career':
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="flex justify-between items-center">
               <h3 className="font-medium">Vị trí tuyển dụng</h3>
               <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
@@ -3666,7 +3666,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
 
       case 'Contact':
         return (
-          <div className="space-y-6 border-t border-slate-100 pt-4">
+          <div className="space-y-6 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <h3 className="font-medium">Thông tin liên hệ</h3>
@@ -3742,7 +3742,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
 
       case 'Footer':
         return (
-          <div className="space-y-6 border-t border-slate-100 pt-4">
+          <div className="space-y-6 border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <h3 className="font-medium">Thông tin chung</h3>
@@ -3829,7 +3829,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
 
       default:
         return (
-          <div className="space-y-4 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
             <h3 className="font-medium">Nội dung chi tiết</h3>
             <LexicalEditor initialContent={""} />
           </div>
@@ -3843,7 +3843,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
       <div className="max-w-5xl mx-auto space-y-6 pb-20">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Chọn loại Component</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Chọn loại Component</h1>
             <p className="text-sm text-slate-500">Chọn module bạn muốn thêm vào trang chủ</p>
           </div>
           <Link to="/home-components"><Button variant="ghost">Hủy bỏ</Button></Link>
@@ -3856,13 +3856,13 @@ const HomeComponentForm = ({ isEdit = false }) => {
               <button 
                 key={t.value}
                 onClick={() => handleTypeSelect(t.value)}
-                className="flex flex-col items-center p-6 bg-white border border-slate-200 rounded-lg hover:border-accent hover:shadow-md transition-all text-center group"
+                className="flex flex-col items-center p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg hover:border-accent hover:shadow-md transition-all text-center group"
               >
-                <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mb-3 group-hover:bg-accent/10 group-hover:text-accent transition-colors">
+                <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-3 group-hover:bg-accent/10 group-hover:text-accent transition-colors">
                   <Icon size={24} />
                 </div>
-                <div className="font-medium text-slate-900">{t.label}</div>
-                <div className="text-xs text-slate-500 mt-1">{t.description}</div>
+                <div className="font-medium text-slate-900 dark:text-slate-100">{t.label}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t.description}</div>
               </button>
             )
           })}
@@ -3883,7 +3883,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
             <TypeIcon size={24} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">{isEdit ? 'Sửa Component' : `Thêm ${TypeInfo?.label}`}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Sửa Component' : `Thêm ${TypeInfo?.label}`}</h1>
             <p className="text-sm text-slate-500">{isEdit ? `ID: ${id}` : 'Điền thông tin chi tiết cho component'}</p>
           </div>
         </div>
@@ -3916,7 +3916,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
 
           </CardContent>
           
-          <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-lg flex justify-end gap-3">
+          <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 rounded-b-lg flex justify-end gap-3">
             <Link to="/home-components"><Button type="button" variant="ghost">Hủy bỏ</Button></Link>
             <Button type="submit" className="bg-accent">{isEdit ? 'Lưu thay đổi' : 'Tạo mới'}</Button>
           </div>
@@ -3926,9 +3926,48 @@ const HomeComponentForm = ({ isEdit = false }) => {
   );
 };
 
+// --- COLOR UTILS ---
+const hexToHSL = (hex: string): { h: number; s: number; l: number } => {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!result) return { h: 0, s: 0, l: 0 };
+  let r = parseInt(result[1], 16) / 255;
+  let g = parseInt(result[2], 16) / 255;
+  let b = parseInt(result[3], 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+};
+
+const hslToHex = (h: number, s: number, l: number): string => {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+};
+
+const generateTintsShades = (hex: string): string[] => {
+  const { h, s, l } = hexToHSL(hex);
+  const lightnesses = [95, 85, 75, 65, 55, 45, 35, 25, 15, 5];
+  return lightnesses.map(newL => hslToHex(h, s, newL));
+};
+
 // --- SETTINGS PAGE ---
 const SettingsPage = () => {
   const [activeTab, setActiveTab] = useState('general');
+  const [brandColor, setBrandColor] = useState('#3b82f6');
   const tabs = [
     { id: 'general', label: 'Chung' },
     { id: 'contact', label: 'Liên hệ' },
@@ -3938,7 +3977,7 @@ const SettingsPage = () => {
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-20">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Cài đặt hệ thống</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Cài đặt hệ thống</h1>
         <p className="text-slate-500">Quản lý các cấu hình chung cho website của bạn.</p>
       </div>
 
@@ -3962,25 +4001,71 @@ const SettingsPage = () => {
 
         <div className="flex-1 space-y-6">
           {activeTab === 'general' && (
-            <Card>
-              <CardHeader><CardTitle>Thông tin chung</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Tên Website</Label>
-                  <Input defaultValue="VietAdmin Shop" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Mô tả ngắn</Label>
-                  <Input defaultValue="Hệ thống bán hàng trực tuyến hàng đầu" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Múi giờ</Label>
-                  <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
-                    <option>GMT+07:00 Bangkok, Hanoi, Jakarta</option>
-                  </select>
-                </div>
-              </CardContent>
-            </Card>
+            <>
+              <Card>
+                <CardHeader><CardTitle>Thông tin chung</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Tên Website</Label>
+                    <Input defaultValue="VietAdmin Shop" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Mô tả ngắn</Label>
+                    <Input defaultValue="Hệ thống bán hàng trực tuyến hàng đầu" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Múi giờ</Label>
+                    <select className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                      <option>GMT+07:00 Bangkok, Hanoi, Jakarta</option>
+                    </select>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Màu sắc thương hiệu</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-3 mb-3">
+                    <input
+                      type="color"
+                      value={brandColor}
+                      onChange={(e) => setBrandColor(e.target.value)}
+                      className="w-10 h-10 rounded-lg cursor-pointer border border-slate-200 dark:border-slate-700"
+                    />
+                    <Input 
+                      value={brandColor.toUpperCase()} 
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (/^#[0-9A-Fa-f]{6}$/.test(val)) setBrandColor(val);
+                      }}
+                      className="w-24 font-mono text-sm uppercase"
+                      maxLength={7}
+                    />
+                    <span className="text-xs text-slate-500 dark:text-slate-400">Màu chủ đạo</span>
+                  </div>
+                  <div className="flex rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
+                    {generateTintsShades(brandColor).map((shade, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setBrandColor(shade)}
+                        className="flex-1 h-9 transition-all hover:scale-y-125 hover:z-10 relative group"
+                        style={{ backgroundColor: shade }}
+                        title={shade.toUpperCase()}
+                      >
+                        <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 text-[9px] font-mono font-bold"
+                          style={{ color: idx < 5 ? '#000' : '#fff' }}>
+                          {shade.toUpperCase().slice(1)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-2">Click vào shade để chọn</p>
+                </CardContent>
+              </Card>
+            </>
           )}
           
           {activeTab === 'contact' && (
@@ -4061,7 +4146,7 @@ const SettingsPage = () => {
 const ImagesPage = () => (
   <div className="space-y-6">
     <div className="flex justify-between items-center">
-      <h1 className="text-2xl font-bold text-slate-900">Thư viện ảnh</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Thư viện ảnh</h1>
       <Button className="gap-2"><Upload size={16}/> Tải ảnh lên</Button>
     </div>
     
@@ -4073,7 +4158,7 @@ const ImagesPage = () => (
             <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full"><Edit size={14} /></Button>
             <Button variant="destructive" size="icon" className="h-8 w-8 rounded-full"><Trash2 size={14} /></Button>
           </div>
-          <div className="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-sm p-2 text-xs truncate border-t border-slate-100">
+          <div className="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-sm p-2 text-xs truncate border-t border-slate-100 dark:border-slate-800">
             {img.filename}
           </div>
         </div>
