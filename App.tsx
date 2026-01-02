@@ -3883,8 +3883,8 @@ const HomeComponentForm = ({ isEdit = false }) => {
             <TypeIcon size={24} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? 'Sửa Component' : `Thêm ${TypeInfo?.label}`}</h1>
-            <p className="text-sm text-slate-500">{isEdit ? `ID: ${id}` : 'Điền thông tin chi tiết cho component'}</p>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{isEdit ? `Sửa ${TypeInfo?.label}` : `Thêm ${TypeInfo?.label}`}</h1>
+            <p className="text-sm text-slate-500">{TypeInfo?.description}</p>
           </div>
         </div>
         {!isEdit && <Button variant="ghost" onClick={() => setStep(1)}>Chọn lại loại</Button>}

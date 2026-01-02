@@ -200,18 +200,18 @@ const ToolbarPlugin = () => {
       onClick={onClick}
       title={title}
       className={cn(
-        "p-1.5 rounded-md hover:bg-slate-200 transition-colors text-slate-600 flex items-center justify-center min-w-[28px]",
-        active ? "bg-slate-200 text-slate-900 shadow-inner" : "hover:shadow-sm"
+        "p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-slate-600 dark:text-slate-400 flex items-center justify-center min-w-[28px]",
+        active ? "bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-inner" : "hover:shadow-sm"
       )}
     >
       {children}
     </button>
   );
 
-  const Divider = () => <div className="w-px h-6 bg-slate-300 mx-1"></div>;
+  const Divider = () => <div className="w-px h-6 bg-slate-300 dark:bg-slate-600 mx-1"></div>;
 
   return (
-    <div className="flex flex-wrap items-center gap-1 p-2 border-b border-slate-200 bg-slate-50 rounded-t-lg sticky top-0 z-10">
+    <div className="flex flex-wrap items-center gap-1 p-2 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-t-lg sticky top-0 z-10">
       
       {/* Font Family & Size & Color */}
       <div className="flex items-center gap-1 mr-1">
@@ -219,7 +219,7 @@ const ToolbarPlugin = () => {
           <select 
             onChange={handleFontFamilyChange} 
             value={activeState.fontFamily}
-            className="h-8 w-[110px] appearance-none pl-2 pr-6 text-xs bg-transparent hover:bg-slate-100 rounded border border-transparent hover:border-slate-200 focus:border-slate-300 focus:outline-none cursor-pointer text-slate-700 truncate"
+            className="h-8 w-[110px] appearance-none pl-2 pr-6 text-xs bg-transparent hover:bg-slate-100 dark:hover:bg-slate-700 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-600 focus:border-slate-300 focus:outline-none cursor-pointer text-slate-700 dark:text-slate-300 truncate"
           >
             {FONT_FAMILY_OPTIONS.map(([option, text]) => (
               <option key={option} value={option}>{text}</option>
@@ -232,7 +232,7 @@ const ToolbarPlugin = () => {
           <select 
             onChange={handleFontSizeChange} 
             value={activeState.fontSize}
-            className="h-8 w-[65px] appearance-none pl-2 pr-5 text-xs bg-transparent hover:bg-slate-100 rounded border border-transparent hover:border-slate-200 focus:border-slate-300 focus:outline-none cursor-pointer text-slate-700"
+            className="h-8 w-[65px] appearance-none pl-2 pr-5 text-xs bg-transparent hover:bg-slate-100 dark:hover:bg-slate-700 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-600 focus:border-slate-300 focus:outline-none cursor-pointer text-slate-700 dark:text-slate-300"
           >
             {FONT_SIZE_OPTIONS.map(([option, text]) => (
               <option key={option} value={option}>{text}</option>
@@ -241,8 +241,8 @@ const ToolbarPlugin = () => {
           <ChevronDown size={12} className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
         </div>
 
-        <div className="relative flex items-center justify-center w-8 h-8 rounded hover:bg-slate-100 cursor-pointer group" title="Màu chữ">
-          <Palette size={16} className="text-slate-600" />
+        <div className="relative flex items-center justify-center w-8 h-8 rounded hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer group" title="Màu chữ">
+          <Palette size={16} className="text-slate-600 dark:text-slate-400" />
           <div className="absolute bottom-1.5 right-1.5 w-2 h-2 rounded-full border border-slate-200" style={{ backgroundColor: activeState.fontColor }}></div>
           <input 
             type="color" 
@@ -345,7 +345,7 @@ export const LexicalEditor: React.FC<LexicalEditorProps> = ({ onChange, initialC
   };
 
   return (
-    <div className="border border-slate-200 rounded-lg bg-white shadow-sm w-full editor-shell">
+    <div className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 shadow-sm w-full editor-shell">
       <LexicalComposer initialConfig={initialConfig}>
         <ToolbarPlugin />
         <div className="relative min-h-[400px] editor-container">
