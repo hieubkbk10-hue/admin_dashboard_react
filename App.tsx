@@ -1627,6 +1627,53 @@ const UserForm = ({ isEdit = false }) => {
 
 const RolesList = () => {
    const [roles, setRoles] = useState(mockRoles);
+   const [searchTerm, setSearchTerm] = useState('');
+   const [filterType, setFilterType] = useState('');
+   const [sortConfig, setSortConfig] = useState<{ key: string | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'asc' });
+   const [visibleColumns, setVisibleColumns] = useState(['name', 'description', 'usersCount', 'type', 'actions']);
+
+   const columns = [
+      { key: 'name', label: 'Tên vai trò', required: true },
+      { key: 'description', label: 'Mô tả' },
+      { key: 'usersCount', label: 'Số người dùng' },
+      { key: 'type', label: 'Loại' },
+      { key: 'actions', label: 'Hành động', required: true }
+   ];
+
+   const handleSort = (key: string) => {
+      setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc' }));
+   };
+
+   const toggleColumn = (key: string) => {
+      setVisibleColumns(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
+   };
+
+   const filteredData = React.useMemo(() => {
+      let data = [...roles];
+      if (searchTerm) {
+         data = data.filter(r => r.name.toLowerCase().includes(searchTerm.toLowerCase()) || r.description.toLowerCase().includes(searchTerm.toLowerCase()));
+      }
+      if (filterType === 'system') {
+         data = data.filter(r => r.isSystem);
+      } else if (filterType === 'custom') {
+         data = data.filter(r => !r.isSystem);
+      }
+      return data;
+   }, [roles, searchTerm, filterType]);
+
+   const sortedData = useSortableData(filteredData, sortConfig);
+
+   const handleDelete = (id: string) => {
+      const role = roles.find(r => r.id === id);
+      if (role?.isSystem) {
+         toast.error('Không thể xóa vai trò hệ thống');
+         return;
+      }
+      if (confirm('Xóa vai trò này?')) {
+         setRoles(prev => prev.filter(r => r.id !== id));
+         toast.success('Đã xóa vai trò');
+      }
+   };
 
    return (
       <div className="space-y-6">
@@ -1638,39 +1685,97 @@ const RolesList = () => {
             <Link to="/roles/create"><Button className="gap-2"><Plus size={16}/> Thêm vai trò</Button></Link>
          </div>
 
-         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {roles.map(role => (
-               <Card key={role.id} className="relative overflow-hidden hover:shadow-md transition-shadow">
-                  <div className="absolute top-0 left-0 w-1 h-full bg-accent"></div>
-                  <CardHeader>
-                     <div className="flex justify-between items-start">
-                        <div>
-                           <CardTitle className="text-lg flex items-center gap-2">
-                              {role.name}
-                              {role.isSystem && <span title="System Role"><Shield size={14} className="text-blue-500" /></span>}
-                           </CardTitle>
-                           <p className="text-sm text-slate-500 mt-1">{role.description}</p>
-                        </div>
-                        <div className="flex gap-2">
-                           <Link to={`/roles/${role.id}/edit`}><Button variant="ghost" size="icon" className="h-8 w-8"><Edit size={16}/></Button></Link>
-                           {!role.isSystem && <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500"><Trash2 size={16}/></Button>}
-                        </div>
-                     </div>
-                  </CardHeader>
-                  <CardContent>
-                     <div className="flex items-center gap-4 text-sm mt-2">
-                        <div className="flex -space-x-2">
-                           {[...Array(Math.min(role.usersCount, 4))].map((_, i) => (
-                              <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-slate-200 flex items-center justify-center text-xs font-medium text-slate-500">U{i+1}</div>
-                           ))}
-                           {role.usersCount > 4 && <div className="w-8 h-8 rounded-full border-2 border-white bg-slate-100 flex items-center justify-center text-xs text-slate-500">+{role.usersCount - 4}</div>}
-                        </div>
-                        <span className="text-slate-500">{role.usersCount} người dùng</span>
-                     </div>
-                  </CardContent>
-               </Card>
-            ))}
-         </div>
+         <Card>
+            <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-4 justify-between">
+               <div className="flex flex-wrap gap-3 flex-1">
+                  <div className="relative max-w-xs">
+                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                     <Input placeholder="Tìm vai trò..." className="pl-9 w-48" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                  </div>
+                  <select className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+                     <option value="">Tất cả loại</option>
+                     <option value="system">Hệ thống</option>
+                     <option value="custom">Tùy chỉnh</option>
+                  </select>
+               </div>
+               <ColumnToggle columns={columns} visibleColumns={visibleColumns} onToggle={toggleColumn} />
+            </div>
+            <Table>
+               <TableHeader>
+                  <TableRow>
+                     {visibleColumns.includes('name') && <SortableHeader label="Tên vai trò" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />}
+                     {visibleColumns.includes('description') && <TableHead>Mô tả</TableHead>}
+                     {visibleColumns.includes('usersCount') && <SortableHeader label="Số người dùng" sortKey="usersCount" sortConfig={sortConfig} onSort={handleSort} className="text-center" />}
+                     {visibleColumns.includes('type') && <TableHead className="text-center">Loại</TableHead>}
+                     {visibleColumns.includes('actions') && <TableHead className="text-right">Hành động</TableHead>}
+                  </TableRow>
+               </TableHeader>
+               <TableBody>
+                  {sortedData.map(role => (
+                     <TableRow key={role.id}>
+                        {visibleColumns.includes('name') && (
+                           <TableCell>
+                              <div className="flex items-center gap-2">
+                                 <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+                                    <Shield size={16} className="text-accent" />
+                                 </div>
+                                 <span className="font-medium">{role.name}</span>
+                              </div>
+                           </TableCell>
+                        )}
+                        {visibleColumns.includes('description') && (
+                           <TableCell className="text-slate-500 max-w-[300px] truncate">{role.description}</TableCell>
+                        )}
+                        {visibleColumns.includes('usersCount') && (
+                           <TableCell className="text-center">
+                              <Badge variant="secondary">{role.usersCount}</Badge>
+                           </TableCell>
+                        )}
+                        {visibleColumns.includes('type') && (
+                           <TableCell className="text-center">
+                              {role.isSystem ? (
+                                 <Badge variant="info">Hệ thống</Badge>
+                              ) : (
+                                 <Badge variant="secondary">Tùy chỉnh</Badge>
+                              )}
+                           </TableCell>
+                        )}
+                        {visibleColumns.includes('actions') && (
+                           <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                 <Link to={`/roles/${role.id}/edit`}>
+                                    <Button variant="ghost" size="icon"><Edit size={16}/></Button>
+                                 </Link>
+                                 <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className={role.isSystem ? "text-slate-300 cursor-not-allowed" : "text-red-500 hover:text-red-600"} 
+                                    onClick={() => handleDelete(role.id)}
+                                    disabled={role.isSystem}
+                                    title={role.isSystem ? "Không thể xóa vai trò hệ thống" : "Xóa"}
+                                 >
+                                    <Trash2 size={16}/>
+                                 </Button>
+                              </div>
+                           </TableCell>
+                        )}
+                     </TableRow>
+                  ))}
+                  {sortedData.length === 0 && (
+                     <TableRow>
+                        <TableCell colSpan={visibleColumns.length} className="text-center py-8 text-slate-500">
+                           {searchTerm || filterType ? 'Không tìm thấy kết quả phù hợp' : 'Chưa có vai trò nào'}
+                        </TableCell>
+                     </TableRow>
+                  )}
+               </TableBody>
+            </Table>
+            {sortedData.length > 0 && (
+               <div className="p-4 border-t border-slate-100 text-sm text-slate-500">
+                  Hiển thị {sortedData.length} / {roles.length} vai trò
+               </div>
+            )}
+         </Card>
       </div>
    )
 }
