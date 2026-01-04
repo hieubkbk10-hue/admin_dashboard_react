@@ -21,7 +21,7 @@ import {
   ArrowUp, ArrowDown, GripVertical, ChevronRight, CornerDownRight, ToggleLeft, ToggleRight, LayoutTemplate,
   Image as ImageIcon, HelpCircle, Phone, Briefcase, Star, Award, Grid, MousePointerClick, Users, Search,
   Layout as LayoutIcon, AlignCenter, AlignLeft, AlignRight, Maximize, SlidersHorizontal, ChevronDown as ChevronDownIcon,
-  Calendar, Hash, Mail, Monitor, Tablet, Smartphone, ChevronLeft, Globe
+  Calendar, Hash, Mail, Monitor, Tablet, Smartphone, ChevronLeft, Globe, Heart, ShoppingCart, User, Settings
 } from 'lucide-react';
 import { LexicalEditor } from './components/LexicalEditor';
 
@@ -2268,7 +2268,867 @@ const MenuBuilder = () => {
           </Card>
         </div>
       </div>
+
+      {/* Menu Preview Section */}
+      <MenuPreview items={items} />
     </div>
+  );
+};
+
+// ============ MENU PREVIEW COMPONENT ============
+type MenuPreviewDevice = 'desktop' | 'tablet' | 'mobile';
+type MenuPreviewStyle = 'classic' | 'centered' | 'transparent';
+
+const MenuPreview = ({ 
+  items, 
+  brandColor = '#6366f1'
+}: { 
+  items: MenuItem[]; 
+  brandColor?: string;
+}) => {
+  const [device, setDevice] = useState<MenuPreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<MenuPreviewStyle>('horizontal');
+  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [expandedMobileItems, setExpandedMobileItems] = useState<string[]>([]);
+  const [showSettings, setShowSettings] = useState(false);
+  
+  // Dynamic config for all styles
+  const [config, setConfig] = useState({
+    brandName: 'YourBrand',
+    cta: { show: true, text: 'Liên hệ', url: '/contact' },
+    topbar: {
+      show: true,
+      hotline: '1900 1234',
+      email: 'contact@example.com',
+      showTrackOrder: true,
+      showStoreSystem: true,
+    },
+    search: { show: true, placeholder: 'Tìm kiếm...' },
+    cart: { show: true },
+    wishlist: { show: true },
+    hero: {
+      title: 'Chào mừng đến với',
+      subtitle: 'Khám phá sản phẩm tuyệt vời',
+      buttonText: 'Khám phá ngay',
+      buttonUrl: '#',
+    }
+  });
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'classic' as const, label: 'Classic' },
+    { id: 'topbar' as const, label: 'With Topbar' },
+    { id: 'transparent' as const, label: 'Transparent' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Build hierarchical menu structure
+  const buildMenuTree = () => {
+    const rootItems = items.filter(item => item.depth === 0);
+    return rootItems.map(root => {
+      const children = items.filter(item => item.depth === 1 && items.indexOf(item) > items.indexOf(root) && (items.findIndex((i, idx) => idx > items.indexOf(root) && i.depth === 0) === -1 || items.indexOf(item) < items.findIndex((i, idx) => idx > items.indexOf(root) && i.depth === 0)));
+      
+      // Simple approach: get children based on position
+      const rootIndex = items.indexOf(root);
+      const nextRootIndex = items.findIndex((item, idx) => idx > rootIndex && item.depth === 0);
+      const childrenRange = nextRootIndex === -1 ? items.slice(rootIndex + 1) : items.slice(rootIndex + 1, nextRootIndex);
+      
+      return {
+        ...root,
+        children: childrenRange.filter(c => c.depth === 1).map(child => {
+          const childIndex = items.indexOf(child);
+          const nextChildIndex = childrenRange.findIndex((item, idx) => items.indexOf(item) > childIndex && item.depth <= 1);
+          const subRange = nextChildIndex === -1 ? childrenRange.slice(childrenRange.indexOf(child) + 1) : childrenRange.slice(childrenRange.indexOf(child) + 1, nextChildIndex);
+          return {
+            ...child,
+            children: subRange.filter(s => s.depth === 2)
+          };
+        })
+      };
+    });
+  };
+
+  const menuTree = buildMenuTree();
+
+  const toggleMobileItem = (id: string) => {
+    setExpandedMobileItems(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  // Style 1: Classic Navbar (Logo trái, menu phải - phổ biến nhất)
+  const renderClassicStyle = () => (
+    <div className="bg-white dark:bg-slate-900">
+      {/* Header with logo and nav */}
+      <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+        {/* Logo */}
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: brandColor }}></div>
+          <span className="font-semibold text-slate-900 dark:text-white">{config.brandName}</span>
+        </div>
+
+        {/* Desktop Navigation */}
+        {device !== 'mobile' ? (
+          <nav className="flex items-center gap-1">
+            {menuTree.map((item) => (
+              <div 
+                key={item.id} 
+                className="relative"
+                onMouseEnter={() => setHoveredItem(item.id)}
+                onMouseLeave={() => setHoveredItem(null)}
+              >
+                <button 
+                  className={cn(
+                    "px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-1",
+                    hoveredItem === item.id 
+                      ? "text-white" 
+                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  )}
+                  style={hoveredItem === item.id ? { backgroundColor: brandColor } : {}}
+                >
+                  {item.label}
+                  {item.children.length > 0 && (
+                    <ChevronDownIcon size={14} className={cn("transition-transform", hoveredItem === item.id && "rotate-180")} />
+                  )}
+                </button>
+
+                {/* Dropdown */}
+                {item.children.length > 0 && hoveredItem === item.id && (
+                  <div className="absolute top-full left-0 mt-1 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 py-2 min-w-[200px] z-50">
+                    {item.children.map((child: any) => (
+                      <div key={child.id} className="relative group">
+                        <a 
+                          href={child.url}
+                          className="flex items-center justify-between px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                        >
+                          {child.label}
+                          {child.children?.length > 0 && <ChevronRight size={14} />}
+                        </a>
+                        {/* Sub-dropdown */}
+                        {child.children?.length > 0 && (
+                          <div className="absolute left-full top-0 ml-1 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 py-2 min-w-[180px] hidden group-hover:block">
+                            {child.children.map((sub: MenuItem) => (
+                              <a 
+                                key={sub.id}
+                                href={sub.url}
+                                className="block px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                              >
+                                {sub.label}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </nav>
+        ) : (
+          /* Mobile Hamburger */
+          <button 
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <div className="w-5 h-4 flex flex-col justify-between">
+              <span className={cn("w-full h-0.5 bg-slate-600 rounded transition-all", mobileMenuOpen && "rotate-45 translate-y-1.5")}></span>
+              <span className={cn("w-full h-0.5 bg-slate-600 rounded transition-all", mobileMenuOpen && "opacity-0")}></span>
+              <span className={cn("w-full h-0.5 bg-slate-600 rounded transition-all", mobileMenuOpen && "-rotate-45 -translate-y-1.5")}></span>
+            </div>
+          </button>
+        )}
+
+        {/* CTA Button */}
+        {device !== 'mobile' && config.cta.show && (
+          <a 
+            href={config.cta.url}
+            className="px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors hover:opacity-90"
+            style={{ backgroundColor: brandColor }}
+          >
+            {config.cta.text}
+          </a>
+        )}
+      </div>
+
+      {/* Mobile Menu Drawer */}
+      {device === 'mobile' && mobileMenuOpen && (
+        <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+          {menuTree.map((item) => (
+            <div key={item.id}>
+              <button 
+                onClick={() => item.children.length > 0 && toggleMobileItem(item.id)}
+                className="w-full px-6 py-3 text-left flex items-center justify-between text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition-colors"
+              >
+                {item.label}
+                {item.children.length > 0 && (
+                  <ChevronDownIcon size={16} className={cn("transition-transform", expandedMobileItems.includes(item.id) && "rotate-180")} />
+                )}
+              </button>
+              {item.children.length > 0 && expandedMobileItems.includes(item.id) && (
+                <div className="bg-white dark:bg-slate-800">
+                  {item.children.map((child: any) => (
+                    <a key={child.id} href={child.url} className="block px-8 py-2.5 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-slate-200 dark:border-slate-600 ml-6">
+                      {child.label}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+          {config.cta.show && (
+            <div className="p-4">
+              <a href={config.cta.url} className="block w-full py-2.5 text-sm font-medium text-white rounded-lg text-center" style={{ backgroundColor: brandColor }}>
+                {config.cta.text}
+              </a>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  // Style 2: With Topbar (Utility bar + Main navbar - E-commerce/Corporate style)
+  const renderTopbarStyle = () => (
+    <div className="bg-white dark:bg-slate-900">
+      {/* Utility Top Bar */}
+      {config.topbar.show && (
+        <div className="px-4 py-2 text-xs border-b border-slate-100 dark:border-slate-800" style={{ backgroundColor: brandColor }}>
+          <div className="flex items-center justify-between text-white">
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-1">
+                <Phone size={12} />
+                <span>{config.topbar.hotline}</span>
+              </span>
+              {device !== 'mobile' && (
+                <span className="flex items-center gap-1">
+                  <Mail size={12} />
+                  <span>{config.topbar.email}</span>
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              {device !== 'mobile' && (
+                <>
+                  {config.topbar.showTrackOrder && <a href="#" className="hover:underline">Theo dõi đơn hàng</a>}
+                  {config.topbar.showTrackOrder && config.topbar.showStoreSystem && <span>|</span>}
+                  {config.topbar.showStoreSystem && <a href="#" className="hover:underline">Hệ thống cửa hàng</a>}
+                  {(config.topbar.showTrackOrder || config.topbar.showStoreSystem) && <span>|</span>}
+                </>
+              )}
+              <a href="#" className="hover:underline flex items-center gap-1">
+                <User size={12} />
+                Đăng nhập
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Navbar */}
+      <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-center justify-between gap-4">
+          {/* Logo */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center text-white font-bold" style={{ backgroundColor: brandColor }}>{config.brandName.charAt(0)}</div>
+            <span className="font-bold text-lg text-slate-900 dark:text-white">{config.brandName}</span>
+          </div>
+
+          {/* Search Bar - Desktop/Tablet */}
+          {device !== 'mobile' && config.search.show && (
+            <div className="flex-1 max-w-md">
+              <div className="relative">
+                <input 
+                  type="text" 
+                  placeholder={config.search.placeholder}
+                  className="w-full pl-4 pr-10 py-2 rounded-full border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-opacity-50 text-slate-700 dark:text-slate-300"
+                  style={{ '--tw-ring-color': brandColor } as any}
+                />
+                <button className="absolute right-1 top-1/2 -translate-y-1/2 p-2 rounded-full text-white" style={{ backgroundColor: brandColor }}>
+                  <Search size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-2">
+            {device === 'mobile' ? (
+              <>
+                {config.search.show && (
+                  <button className="p-2 text-slate-600 dark:text-slate-400">
+                    <Search size={20} />
+                  </button>
+                )}
+                {config.cart.show && (
+                  <button className="p-2 text-slate-600 dark:text-slate-400 relative">
+                    <ShoppingCart size={20} />
+                    <span className="absolute -top-1 -right-1 w-5 h-5 text-[10px] font-bold text-white rounded-full flex items-center justify-center" style={{ backgroundColor: brandColor }}>0</span>
+                  </button>
+                )}
+                <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2">
+                  <div className="w-5 h-4 flex flex-col justify-between">
+                    <span className={cn("w-full h-0.5 bg-slate-600 rounded transition-all", mobileMenuOpen && "rotate-45 translate-y-1.5")}></span>
+                    <span className={cn("w-full h-0.5 bg-slate-600 rounded transition-all", mobileMenuOpen && "opacity-0")}></span>
+                    <span className={cn("w-full h-0.5 bg-slate-600 rounded transition-all", mobileMenuOpen && "-rotate-45 -translate-y-1.5")}></span>
+                  </div>
+                </button>
+              </>
+            ) : (
+              <>
+                {config.wishlist.show && (
+                  <button className="p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex flex-col items-center text-xs gap-0.5">
+                    <Heart size={20} />
+                    <span>Yêu thích</span>
+                  </button>
+                )}
+                {config.cart.show && (
+                  <button className="p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex flex-col items-center text-xs gap-0.5 relative">
+                    <ShoppingCart size={20} />
+                    <span>Giỏ hàng</span>
+                    <span className="absolute top-0 right-0 w-5 h-5 text-[10px] font-bold text-white rounded-full flex items-center justify-center" style={{ backgroundColor: brandColor }}>0</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Menu Bar - Desktop/Tablet */}
+      {device !== 'mobile' && (
+        <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
+          <nav className="flex items-center gap-1">
+            {menuTree.map((item) => (
+              <div 
+                key={item.id} 
+                className="relative"
+                onMouseEnter={() => setHoveredItem(item.id)}
+                onMouseLeave={() => setHoveredItem(null)}
+              >
+                <a 
+                  href={item.url}
+                  className={cn(
+                    "px-3 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-1",
+                    hoveredItem === item.id 
+                      ? "text-white" 
+                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  )}
+                  style={hoveredItem === item.id ? { backgroundColor: brandColor } : {}}
+                >
+                  {item.label}
+                  {item.children.length > 0 && <ChevronDownIcon size={14} />}
+                </a>
+                
+                {/* Dropdown */}
+                {item.children.length > 0 && hoveredItem === item.id && (
+                  <div className="absolute top-full left-0 mt-1 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 py-2 min-w-[200px] z-50">
+                    {item.children.map((child: any) => (
+                      <a key={child.id} href={child.url} className="block px-4 py-2.5 text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors">
+                        {child.label}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </nav>
+        </div>
+      )}
+
+      {/* Mobile menu */}
+      {device === 'mobile' && mobileMenuOpen && (
+        <div className="border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+          {menuTree.map((item) => (
+            <div key={item.id} className="border-b border-slate-100 dark:border-slate-800">
+              <button 
+                onClick={() => item.children.length > 0 && toggleMobileItem(item.id)}
+                className="w-full px-4 py-3 text-left flex items-center justify-between text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                {item.label}
+                {item.children.length > 0 && <ChevronDownIcon size={16} className={cn("transition-transform", expandedMobileItems.includes(item.id) && "rotate-180")} />}
+              </button>
+              {item.children.length > 0 && expandedMobileItems.includes(item.id) && (
+                <div className="bg-slate-50 dark:bg-slate-800/50 pb-2">
+                  {item.children.map((child: any) => (
+                    <a key={child.id} href={child.url} className="block px-6 py-2 text-sm text-slate-600 dark:text-slate-400">
+                      {child.label}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  // Style 3: Transparent/Sticky Navbar (Overlay trên hero - modern style)
+  const renderTransparentStyle = () => (
+    <div className="bg-white dark:bg-slate-900">
+      {/* Hero section with transparent navbar overlay */}
+      <div className="relative">
+        {/* Hero background */}
+        <div 
+          className={cn(
+            "bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900",
+            device === 'mobile' ? 'h-[300px]' : 'h-[350px]'
+          )}
+        >
+          {/* Overlay pattern */}
+          <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '32px 32px' }}></div>
+        </div>
+
+        {/* Transparent Navbar - overlaid on hero */}
+        <div className="absolute top-0 left-0 right-0 z-10">
+          <div className="px-6 py-4 flex items-center justify-between">
+            {/* Logo */}
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-lg flex items-center justify-center text-white font-bold" style={{ backgroundColor: brandColor }}>{config.brandName.charAt(0)}</div>
+              <span className="font-bold text-lg text-white">{config.brandName}</span>
+            </div>
+
+            {/* Desktop Navigation */}
+            {device !== 'mobile' ? (
+              <>
+                <nav className="flex items-center gap-1">
+                  {menuTree.map((item) => (
+                    <div 
+                      key={item.id} 
+                      className="relative"
+                      onMouseEnter={() => setHoveredItem(item.id)}
+                      onMouseLeave={() => setHoveredItem(null)}
+                    >
+                      <a 
+                        href={item.url}
+                        className="px-4 py-2 text-sm font-medium text-white/80 hover:text-white transition-colors flex items-center gap-1"
+                      >
+                        {item.label}
+                        {item.children.length > 0 && <ChevronDownIcon size={14} className={cn("transition-transform", hoveredItem === item.id && "rotate-180")} />}
+                      </a>
+                      
+                      {/* Dropdown with glass effect */}
+                      {item.children.length > 0 && hoveredItem === item.id && (
+                        <div className="absolute top-full left-0 mt-2 backdrop-blur-xl bg-white/95 dark:bg-slate-800/95 rounded-xl shadow-2xl border border-white/20 py-2 min-w-[200px] z-50">
+                          {item.children.map((child: any) => (
+                            <a key={child.id} href={child.url} className="block px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-700/80 transition-colors">
+                              {child.label}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </nav>
+                
+                {/* CTA Button */}
+                {config.cta.show && (
+                  <a 
+                    href={config.cta.url}
+                    className="px-5 py-2 text-sm font-medium text-white rounded-full transition-all hover:scale-105 hover:shadow-lg"
+                    style={{ backgroundColor: brandColor }}
+                  >
+                    {config.cta.text}
+                  </a>
+                )}
+              </>
+            ) : (
+              /* Mobile Hamburger */
+              <button 
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 text-white"
+              >
+                <div className="w-5 h-4 flex flex-col justify-between">
+                  <span className={cn("w-full h-0.5 bg-white rounded transition-all", mobileMenuOpen && "rotate-45 translate-y-1.5")}></span>
+                  <span className={cn("w-full h-0.5 bg-white rounded transition-all", mobileMenuOpen && "opacity-0")}></span>
+                  <span className={cn("w-full h-0.5 bg-white rounded transition-all", mobileMenuOpen && "-rotate-45 -translate-y-1.5")}></span>
+                </div>
+              </button>
+            )}
+          </div>
+
+          {/* Mobile full-screen menu */}
+          {device === 'mobile' && mobileMenuOpen && (
+            <div className="absolute top-full left-0 right-0 backdrop-blur-xl bg-slate-900/95 border-t border-white/10">
+              {menuTree.map((item) => (
+                <div key={item.id}>
+                  <button 
+                    onClick={() => item.children.length > 0 && toggleMobileItem(item.id)}
+                    className="w-full px-6 py-4 text-left flex items-center justify-between text-sm font-medium text-white/90 hover:text-white hover:bg-white/5 transition-colors"
+                  >
+                    {item.label}
+                    {item.children.length > 0 && <ChevronDownIcon size={16} className={cn("transition-transform", expandedMobileItems.includes(item.id) && "rotate-180")} />}
+                  </button>
+                  {item.children.length > 0 && expandedMobileItems.includes(item.id) && (
+                    <div className="bg-white/5">
+                      {item.children.map((child: any) => (
+                        <a key={child.id} href={child.url} className="block px-8 py-3 text-sm text-white/70 hover:text-white border-l-2 border-white/20 ml-6">
+                          {child.label}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+              {config.cta.show && (
+                <div className="p-4">
+                  <a href={config.cta.url} className="block w-full py-3 text-sm font-medium text-white rounded-full text-center" style={{ backgroundColor: brandColor }}>
+                    {config.cta.text}
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Hero content */}
+        <div className="absolute inset-0 flex items-center justify-center text-center px-6 pt-16">
+          <div>
+            <h1 className={cn("font-bold text-white mb-4", device === 'mobile' ? 'text-2xl' : 'text-4xl')}>
+              {config.hero.title} <span style={{ color: brandColor }}>{config.brandName}</span>
+            </h1>
+            <p className={cn("text-white/70 mb-6 max-w-lg mx-auto", device === 'mobile' ? 'text-sm' : 'text-base')}>
+              {config.hero.subtitle}
+            </p>
+            <a 
+              href={config.hero.buttonUrl}
+              className="inline-block px-6 py-3 text-sm font-medium text-white rounded-full hover:opacity-90 transition-opacity"
+              style={{ backgroundColor: brandColor }}
+            >
+              {config.hero.buttonText}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} />
+            Preview Menu
+          </CardTitle>
+          <div className="flex gap-2 flex-wrap">
+            {/* Settings Toggle */}
+            <button
+              type="button"
+              onClick={() => setShowSettings(!showSettings)}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all",
+                showSettings
+                  ? "bg-accent text-white"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900"
+              )}
+            >
+              <Settings size={14} />
+              Cấu hình
+            </button>
+            {/* Style Tabs */}
+            <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+              {styles.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setPreviewStyle(id);
+                    setMobileMenuOpen(false);
+                    setExpandedMobileItems([]);
+                    setHoveredItem(null);
+                  }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                    previewStyle === id
+                      ? "bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-slate-100"
+                      : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {/* Device Tabs */}
+            <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+              {devices.map(({ id, icon: Icon, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setDevice(id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={cn(
+                    "px-2 py-1.5 rounded-md text-xs font-medium flex items-center gap-1 transition-all",
+                    device === id
+                      ? "bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-slate-100"
+                      : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  )}
+                  title={label}
+                >
+                  <Icon size={14} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Settings Panel */}
+        {showSettings && (
+          <div className="mt-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700 space-y-4">
+            {/* Brand & CTA */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Tên thương hiệu</label>
+                <Input
+                  value={config.brandName}
+                  onChange={(e) => setConfig({ ...config, brandName: e.target.value })}
+                  placeholder="YourBrand"
+                  className="h-8 text-sm"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={config.cta.show}
+                    onChange={(e) => setConfig({ ...config, cta: { ...config.cta, show: e.target.checked } })}
+                    className="w-3.5 h-3.5 rounded"
+                  />
+                  Nút CTA
+                </label>
+                {config.cta.show && (
+                  <Input
+                    value={config.cta.text}
+                    onChange={(e) => setConfig({ ...config, cta: { ...config.cta, text: e.target.value } })}
+                    placeholder="Liên hệ"
+                    className="h-8 text-sm"
+                  />
+                )}
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">URL CTA</label>
+                <Input
+                  value={config.cta.url}
+                  onChange={(e) => setConfig({ ...config, cta: { ...config.cta, url: e.target.value } })}
+                  placeholder="/contact"
+                  className="h-8 text-sm"
+                  disabled={!config.cta.show}
+                />
+              </div>
+            </div>
+
+            {/* Topbar Settings - for With Topbar style */}
+            <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
+              <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
+                <span className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-[10px]">With Topbar</span>
+                Utility Bar
+              </h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={config.topbar.show}
+                    onChange={(e) => setConfig({ ...config, topbar: { ...config.topbar, show: e.target.checked } })}
+                    className="w-3.5 h-3.5 rounded"
+                  />
+                  Hiển thị Topbar
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={config.topbar.showTrackOrder}
+                    onChange={(e) => setConfig({ ...config, topbar: { ...config.topbar, showTrackOrder: e.target.checked } })}
+                    className="w-3.5 h-3.5 rounded"
+                  />
+                  Theo dõi đơn
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={config.topbar.showStoreSystem}
+                    onChange={(e) => setConfig({ ...config, topbar: { ...config.topbar, showStoreSystem: e.target.checked } })}
+                    className="w-3.5 h-3.5 rounded"
+                  />
+                  Hệ thống cửa hàng
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={config.search.show}
+                    onChange={(e) => setConfig({ ...config, search: { ...config.search, show: e.target.checked } })}
+                    className="w-3.5 h-3.5 rounded"
+                  />
+                  Tìm kiếm
+                </label>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
+                <Input
+                  value={config.topbar.hotline}
+                  onChange={(e) => setConfig({ ...config, topbar: { ...config.topbar, hotline: e.target.value } })}
+                  placeholder="1900 1234"
+                  className="h-8 text-sm"
+                />
+                <Input
+                  value={config.topbar.email}
+                  onChange={(e) => setConfig({ ...config, topbar: { ...config.topbar, email: e.target.value } })}
+                  placeholder="contact@example.com"
+                  className="h-8 text-sm"
+                />
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={config.wishlist.show}
+                    onChange={(e) => setConfig({ ...config, wishlist: { ...config.wishlist, show: e.target.checked } })}
+                    className="w-3.5 h-3.5 rounded"
+                  />
+                  Yêu thích
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={config.cart.show}
+                    onChange={(e) => setConfig({ ...config, cart: { ...config.cart, show: e.target.checked } })}
+                    className="w-3.5 h-3.5 rounded"
+                  />
+                  Giỏ hàng
+                </label>
+              </div>
+            </div>
+
+            {/* Hero Settings - for Transparent style */}
+            <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
+              <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
+                <span className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-[10px]">Transparent</span>
+                Hero Section
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <Input
+                  value={config.hero.title}
+                  onChange={(e) => setConfig({ ...config, hero: { ...config.hero, title: e.target.value } })}
+                  placeholder="Chào mừng đến với"
+                  className="h-8 text-sm"
+                />
+                <Input
+                  value={config.hero.subtitle}
+                  onChange={(e) => setConfig({ ...config, hero: { ...config.hero, subtitle: e.target.value } })}
+                  placeholder="Khám phá sản phẩm tuyệt vời"
+                  className="h-8 text-sm"
+                />
+                <Input
+                  value={config.hero.buttonText}
+                  onChange={(e) => setConfig({ ...config, hero: { ...config.hero, buttonText: e.target.value } })}
+                  placeholder="Khám phá ngay"
+                  className="h-8 text-sm"
+                />
+                <Input
+                  value={config.hero.buttonUrl}
+                  onChange={(e) => setConfig({ ...config, hero: { ...config.hero, buttonUrl: e.target.value } })}
+                  placeholder="#"
+                  className="h-8 text-sm"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </CardHeader>
+      <CardContent className="pt-0">
+        <div className="bg-slate-100 dark:bg-slate-800 rounded-lg p-4 flex justify-center overflow-hidden">
+          <div className={cn(
+            "bg-white dark:bg-slate-900 rounded-lg shadow-lg overflow-hidden transition-all duration-300",
+            deviceWidths[device]
+          )}>
+            {/* Browser Frame */}
+            <div className="bg-slate-200 dark:bg-slate-700 px-3 py-2 flex items-center gap-2">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 mx-2">
+                <div className="bg-white dark:bg-slate-800 rounded-md px-3 py-1 text-xs text-slate-400 truncate">
+                  https://yoursite.com
+                </div>
+              </div>
+            </div>
+
+            {/* Menu Content based on style */}
+            {previewStyle === 'classic' && renderClassicStyle()}
+            {previewStyle === 'topbar' && renderTopbarStyle()}
+            {previewStyle === 'transparent' && renderTransparentStyle()}
+
+            {/* Content mockup for classic and centered styles */}
+            {previewStyle !== 'transparent' && (
+              <div className="p-4 space-y-3 bg-slate-50 dark:bg-slate-800/50">
+                <div className="h-32 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center">
+                  <span className="text-slate-400 text-sm">Hero Section</span>
+                </div>
+                <div className={cn("grid gap-3", device === 'mobile' ? 'grid-cols-2' : 'grid-cols-4')}>
+                  {[1,2,3,4].map(i => (
+                    <div key={i} className="h-16 bg-slate-100 dark:bg-slate-800 rounded-lg"></div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Info */}
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
+          </span>
+          <span>{items.filter(i => i.depth === 0).length} mục gốc • {items.length} tổng</span>
+        </div>
+
+        {/* Best Practices Tips */}
+        <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800">
+          <h4 className="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-2 flex items-center gap-1.5">
+            <HelpCircle size={14} /> Best Practices
+          </h4>
+          <ul className="text-xs text-blue-600 dark:text-blue-400 space-y-1">
+            {previewStyle === 'classic' && (
+              <>
+                <li>• Layout phổ biến nhất - Logo trái, menu phải, CTA button</li>
+                <li>• Giữ tối đa 5-7 mục menu để dễ đọc</li>
+                <li>• Hamburger menu cho mobile với animation mượt</li>
+              </>
+            )}
+            {previewStyle === 'topbar' && (
+              <>
+                <li>• Utility bar tăng conversion (hotline, tracking, login)</li>
+                <li>• Search bar nổi bật giúp user tìm kiếm nhanh</li>
+                <li>• Phù hợp cho e-commerce, corporate websites</li>
+              </>
+            )}
+            {previewStyle === 'transparent' && (
+              <>
+                <li>• Overlay trên hero section - tạo cảm giác hiện đại</li>
+                <li>• Chuyển từ transparent sang solid khi scroll (sticky)</li>
+                <li>• Dropdown với hiệu ứng glass/blur tăng tính thẩm mỹ</li>
+              </>
+            )}
+          </ul>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 
@@ -2481,7 +3341,7 @@ const HeroBannerPreview = ({
   const styles = [
     { id: 'fullwidth' as const, label: 'Slider' },
     { id: 'overlay' as const, label: 'Fade + Thumbs' },
-    { id: 'split' as const, label: 'Grid Gallery' }
+    { id: 'split' as const, label: 'Bento Grid' }
   ];
 
   const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
@@ -2600,54 +3460,102 @@ const HeroBannerPreview = ({
     </div>
   );
 
-  // Render Style 3: Grid gallery (show multiple slides at once)
-  const renderGridStyle = () => {
-    const visibleSlides = device === 'mobile' ? 2 : device === 'tablet' ? 3 : 4;
-    const displaySlides = slides.slice(0, visibleSlides);
+  // Render Style 3: Bento Grid (modern asymmetric layout)
+  const renderBentoStyle = () => {
+    const bentoSlides = slides.slice(0, 4);
     
     return (
       <div className={cn(
-        "relative overflow-hidden p-3",
-        device === 'desktop' ? 'aspect-[1920/500]' : device === 'tablet' ? 'aspect-[768/400]' : 'aspect-[375/400]'
-      )} style={{ backgroundColor: `${brandColor}08` }}>
-        <div className={cn(
-          "grid gap-3 h-full",
-          device === 'mobile' ? 'grid-cols-2' : device === 'tablet' ? 'grid-cols-3' : 'grid-cols-4'
-        )}>
-          {displaySlides.map((slide, idx) => (
-            <div
-              key={slide.id}
-              className={cn(
-                "relative rounded-lg overflow-hidden group cursor-pointer",
-                idx === 0 && device !== 'mobile' && "row-span-2"
-              )}
-            >
-              {slide.image ? (
-                <img src={slide.image} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" />
+        "relative overflow-hidden p-4",
+        device === 'desktop' ? 'aspect-[1920/600]' : device === 'tablet' ? 'aspect-[768/500]' : 'aspect-[375/600]'
+      )}>
+        {device === 'mobile' ? (
+          // Mobile: 2x2 grid
+          <div className="grid grid-cols-2 gap-3 h-full">
+            {bentoSlides.slice(0, 4).map((slide, idx) => (
+              <div key={slide.id} className="relative rounded-2xl overflow-hidden group cursor-pointer">
+                {slide.image ? (
+                  <img src={slide.image} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}${10 + idx * 5}` }}>
+                    <ImageIcon size={24} className="text-white/50" />
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          // Desktop/Tablet: Bento layout
+          <div className="grid grid-cols-4 grid-rows-2 gap-3 h-full">
+            {/* Large featured - spans 2 cols and 2 rows */}
+            <div className="col-span-2 row-span-2 relative rounded-2xl overflow-hidden group cursor-pointer">
+              {bentoSlides[0]?.image ? (
+                <img src={bentoSlides[0].image} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-2" style={{ backgroundColor: `${brandColor}25` }}>
-                    <ImageIcon size={20} style={{ color: brandColor }} />
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-3" style={{ backgroundColor: `${brandColor}25` }}>
+                    <ImageIcon size={32} style={{ color: brandColor }} />
                   </div>
-                  <div className="text-xs text-slate-400">#{idx + 1}</div>
+                  <span className="text-sm text-slate-400">Banner chính</span>
                 </div>
               )}
-              {/* Hover overlay with link indicator */}
-              {slide.link && (
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center">
-                    <ExternalLink size={16} className="text-slate-700" />
-                  </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute bottom-4 left-4 right-4">
+                  <div className="text-white text-lg font-semibold">Banner #1</div>
+                  {bentoSlides[0]?.link && (
+                    <div className="flex items-center gap-1 text-white/80 text-sm mt-1">
+                      <ExternalLink size={12} /> Xem chi tiết
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
-          ))}
-        </div>
-        
-        {/* Show more indicator if there are more slides */}
-        {slides.length > visibleSlides && (
-          <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full text-xs font-medium text-white" style={{ backgroundColor: brandColor }}>
-            +{slides.length - visibleSlides} more
+            
+            {/* Top right - wide */}
+            <div className="col-span-2 relative rounded-2xl overflow-hidden group cursor-pointer">
+              {bentoSlides[1]?.image ? (
+                <img src={bentoSlides[1].image} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}20` }}>
+                  <ImageIcon size={24} className="text-white/50" />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <span className="text-white text-sm font-medium">Banner #2</span>
+              </div>
+            </div>
+            
+            {/* Bottom right - 2 small squares */}
+            <div className="relative rounded-2xl overflow-hidden group cursor-pointer">
+              {bentoSlides[2]?.image ? (
+                <img src={bentoSlides[2].image} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}25` }}>
+                  <ImageIcon size={20} className="text-white/50" />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <span className="text-white text-xs font-medium">#3</span>
+              </div>
+            </div>
+            
+            <div className="relative rounded-2xl overflow-hidden group cursor-pointer">
+              {bentoSlides[3]?.image ? (
+                <img src={bentoSlides[3].image} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}30` }}>
+                  {slides.length > 4 ? (
+                    <span className="text-white font-medium">+{slides.length - 4}</span>
+                  ) : (
+                    <ImageIcon size={20} className="text-white/50" />
+                  )}
+                </div>
+              )}
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <span className="text-white text-xs font-medium">#4</span>
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -2746,7 +3654,7 @@ const HeroBannerPreview = ({
             {/* Hero Content - Switch by style */}
             {previewStyle === 'fullwidth' && renderFullwidthStyle()}
             {previewStyle === 'overlay' && renderFadeStyle()}
-            {previewStyle === 'split' && renderGridStyle()}
+            {previewStyle === 'split' && renderBentoStyle()}
 
             {/* Content below hero mockup */}
             <div className="p-4 space-y-3">
@@ -3179,7 +4087,7 @@ const GalleryPreview = ({
   const styles = [
     { id: 'slider' as const, label: 'Slider' },
     { id: 'grid' as const, label: 'Grid' },
-    { id: 'marquee' as const, label: 'Marquee' }
+    { id: 'marquee' as const, label: 'Split' }
   ];
 
   const deviceWidths = {
@@ -3255,29 +4163,66 @@ const GalleryPreview = ({
     </div>
   );
 
-  // Style 3: Marquee (infinite scroll effect)
-  const renderMarqueeStyle = () => (
-    <div className={cn("py-8 overflow-hidden", device === 'mobile' ? 'py-6' : '')} style={{ backgroundColor: `${brandColor}05` }}>
-      <h3 className={cn("font-bold text-center mb-6 px-4", device === 'mobile' ? 'text-lg' : 'text-xl')}>
-        {titles[componentType]}
-      </h3>
-      <div className="relative">
-        <div className="flex gap-8 animate-pulse">
-          {[...items, ...items].slice(0, 12).map((item, idx) => (
-            <div key={`${item.id}-${idx}`} className={cn(
-              "flex-shrink-0 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-70",
-              device === 'mobile' ? 'w-20 h-12' : 'w-28 h-16'
-            )}>
+  // Style 3: Split (heading left + logos right)
+  const renderSplitStyle = () => (
+    <div className={cn("py-10 px-6", device === 'mobile' ? 'py-6 px-4' : '')} style={{ backgroundColor: `${brandColor}03` }}>
+      <div className={cn(
+        "flex gap-8",
+        device === 'mobile' ? 'flex-col' : 'items-center'
+      )}>
+        {/* Left side - Heading */}
+        <div className={cn(
+          "flex-shrink-0",
+          device === 'mobile' ? 'text-center' : 'w-1/3'
+        )}>
+          <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: brandColor }}>
+            {componentType === 'Partners' ? 'Đối tác' : componentType === 'TrustBadges' ? 'Chứng nhận' : 'Bộ sưu tập'}
+          </p>
+          <h3 className={cn("font-bold mb-3", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+            {titles[componentType]}
+          </h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {componentType === 'Partners' 
+              ? 'Được tin tưởng bởi các thương hiệu hàng đầu'
+              : componentType === 'TrustBadges'
+              ? 'Các giải thưởng và chứng nhận uy tín'
+              : 'Khám phá bộ sưu tập hình ảnh của chúng tôi'}
+          </p>
+        </div>
+
+        {/* Right side - Logo grid */}
+        <div className={cn(
+          "flex-1 grid gap-4",
+          device === 'mobile' ? 'grid-cols-3' : 'grid-cols-3'
+        )}>
+          {items.slice(0, 6).map((item) => (
+            <div 
+              key={item.id}
+              className={cn(
+                "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden group transition-all",
+                "hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-md",
+                componentType === 'Gallery' ? 'aspect-square' : 'aspect-[3/2] p-3'
+              )}
+            >
               {item.url ? (
-                <img src={item.url} alt="" className="w-full h-full object-cover rounded-lg grayscale hover:grayscale-0 transition-all" />
+                <img 
+                  src={item.url} 
+                  alt="" 
+                  className={cn(
+                    "transition-all duration-300",
+                    componentType === 'Gallery' 
+                      ? 'w-full h-full object-cover group-hover:scale-105' 
+                      : 'max-h-full max-w-full object-contain grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100'
+                  )} 
+                />
               ) : (
-                <ImageIcon size={20} className="text-slate-300" />
+                <div className="flex flex-col items-center justify-center text-slate-300 group-hover:text-slate-400 transition-colors">
+                  <ImageIcon size={componentType === 'Gallery' ? 28 : 22} />
+                </div>
               )}
             </div>
           ))}
         </div>
-        <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white dark:from-slate-900 to-transparent"></div>
-        <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white dark:from-slate-900 to-transparent"></div>
       </div>
     </div>
   );
@@ -3327,7 +4272,7 @@ const GalleryPreview = ({
 
             {previewStyle === 'slider' && renderSliderStyle()}
             {previewStyle === 'grid' && renderGridStyle()}
-            {previewStyle === 'marquee' && renderMarqueeStyle()}
+            {previewStyle === 'marquee' && renderSplitStyle()}
           </div>
         </div>
 
@@ -3416,29 +4361,71 @@ const TestimonialsPreview = ({
     </div>
   );
 
-  // Style 2: Slider
+  // Style 2: Slider (Large quote style)
   const renderSliderStyle = () => {
     const current = items[currentSlide] || items[0];
     return (
-      <div className={cn("py-12 px-4", device === 'mobile' ? 'py-8' : '')} style={{ backgroundColor: `${brandColor}05` }}>
-        <div className="max-w-2xl mx-auto text-center">
-          <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-xl font-bold" style={{ backgroundColor: brandColor }}>
-            {(current?.name || 'U')[0]}
+      <div className={cn("py-12 px-4 relative overflow-hidden", device === 'mobile' ? 'py-8' : '')}>
+        {/* Background quote icon */}
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 text-[120px] leading-none font-serif opacity-5 pointer-events-none" style={{ color: brandColor }}>
+          "
+        </div>
+        
+        <div className="max-w-3xl mx-auto relative">
+          {/* Main content card */}
+          <div className={cn(
+            "bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8 text-center relative",
+            device === 'mobile' ? 'p-5' : ''
+          )} style={{ borderTop: `4px solid ${brandColor}` }}>
+            {/* Stars */}
+            <div className="flex justify-center mb-4">
+              {renderStars(current?.rating || 5)}
+            </div>
+            
+            {/* Quote */}
+            <p className={cn(
+              "text-slate-700 dark:text-slate-200 leading-relaxed mb-6",
+              device === 'mobile' ? 'text-base' : 'text-lg'
+            )}>
+              "{current?.content || 'Nội dung đánh giá...'}"
+            </p>
+            
+            {/* Author */}
+            <div className="flex items-center justify-center gap-4">
+              <div className="w-14 h-14 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-lg" style={{ backgroundColor: brandColor }}>
+                {(current?.name || 'U')[0]}
+              </div>
+              <div className="text-left">
+                <div className="font-semibold text-slate-900 dark:text-white">{current?.name || 'Tên khách hàng'}</div>
+                <div className="text-sm text-slate-500">{current?.role || 'Chức vụ'}</div>
+              </div>
+            </div>
           </div>
-          {renderStars(current?.rating || 5)}
-          <p className={cn("my-4 text-slate-600 dark:text-slate-300 italic", device === 'mobile' ? 'text-base' : 'text-lg')}>
-            "{current?.content || 'Nội dung đánh giá...'}"
-          </p>
-          <div className="font-medium">{current?.name || 'Tên khách hàng'}</div>
-          <div className="text-sm text-slate-500">{current?.role || 'Chức vụ'}</div>
           
+          {/* Navigation */}
           {items.length > 1 && (
-            <div className="flex justify-center gap-2 mt-6">
-              {items.map((_, idx) => (
-                <button key={idx} type="button" onClick={() => setCurrentSlide(idx)}
-                  className={cn("w-2 h-2 rounded-full transition-all", idx === currentSlide ? "w-6" : "bg-slate-300")}
-                  style={idx === currentSlide ? { backgroundColor: brandColor } : {}} />
-              ))}
+            <div className="flex items-center justify-center gap-4 mt-6">
+              <button 
+                type="button" 
+                onClick={() => setCurrentSlide(prev => prev === 0 ? items.length - 1 : prev - 1)}
+                className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 shadow-md flex items-center justify-center hover:scale-105 transition-transform"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <div className="flex gap-2">
+                {items.map((_, idx) => (
+                  <button key={idx} type="button" onClick={() => setCurrentSlide(idx)}
+                    className={cn("w-2.5 h-2.5 rounded-full transition-all", idx === currentSlide ? "w-8" : "bg-slate-300 hover:bg-slate-400")}
+                    style={idx === currentSlide ? { backgroundColor: brandColor } : {}} />
+                ))}
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setCurrentSlide(prev => (prev + 1) % items.length)}
+                className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 shadow-md flex items-center justify-center hover:scale-105 transition-transform"
+              >
+                <ChevronRight size={18} />
+              </button>
             </div>
           )}
         </div>
@@ -3663,29 +4650,62 @@ const PricingPreview = ({
 
   // Style 3: Minimal
   const renderMinimalStyle = () => (
-    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')} style={{ backgroundColor: `${brandColor}05` }}>
-      <h3 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-lg' : 'text-xl')}>
+    <div className={cn("py-10 px-4", device === 'mobile' ? 'py-6' : '')}>
+      <h3 className={cn("font-bold text-center mb-2", device === 'mobile' ? 'text-lg' : 'text-xl')}>
         Bảng giá dịch vụ
       </h3>
+      <p className="text-center text-sm text-slate-500 mb-8">Chọn gói phù hợp với nhu cầu của bạn</p>
       <div className={cn(
-        "grid gap-6",
-        device === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'
+        "max-w-3xl mx-auto",
+        device === 'mobile' ? '' : 'border rounded-2xl overflow-hidden'
       )}>
-        {plans.slice(0, 3).map((plan) => (
-          <div key={plan.id} className="text-center">
-            <h4 className="font-semibold mb-2">{plan.name || 'Tên gói'}</h4>
-            <div className={cn("font-bold mb-4", device === 'mobile' ? 'text-3xl' : 'text-4xl')} style={{ color: brandColor }}>
-              {plan.price || '0'}
-              <span className="text-sm font-normal text-slate-500">{plan.period}</span>
+        {plans.slice(0, 3).map((plan, idx) => (
+          <div 
+            key={plan.id} 
+            className={cn(
+              "flex items-center gap-4 p-5 bg-white dark:bg-slate-800 transition-all",
+              device === 'mobile' ? 'flex-col text-center rounded-xl border mb-3' : '',
+              !device.includes('mobile') && idx !== plans.slice(0, 3).length - 1 && 'border-b border-slate-100 dark:border-slate-700',
+              plan.isPopular && 'relative'
+            )}
+            style={plan.isPopular ? { backgroundColor: `${brandColor}08` } : {}}
+          >
+            {plan.isPopular && (
+              <div className={cn(
+                "absolute px-3 py-1 rounded-full text-xs font-medium text-white",
+                device === 'mobile' ? '-top-2 left-1/2 -translate-x-1/2' : 'top-2 right-4'
+              )} style={{ backgroundColor: brandColor }}>
+                Phổ biến
+              </div>
+            )}
+            <div className={cn("flex-1", device === 'mobile' ? 'pt-2' : '')}>
+              <div className="flex items-center gap-3 mb-1">
+                <h4 className="font-semibold text-base">{plan.name || 'Tên gói'}</h4>
+              </div>
+              <div className={cn("text-xs text-slate-500", device === 'mobile' ? '' : 'max-w-xs')}>
+                {(plan.features.length > 0 ? plan.features : ['Tính năng']).slice(0, 2).join(' • ')}
+              </div>
             </div>
-            <ul className="space-y-1 mb-4 text-sm text-slate-600">
-              {(plan.features.length > 0 ? plan.features : ['Tính năng']).slice(0, 3).map((f, idx) => (
-                <li key={idx}>{f}</li>
-              ))}
-            </ul>
-            <button className="px-6 py-2 rounded-full text-sm border-2 font-medium" style={{ borderColor: brandColor, color: brandColor }}>
-              {plan.buttonText || 'Chọn gói'}
-            </button>
+            <div className={cn("flex items-center gap-4", device === 'mobile' ? 'flex-col gap-3 mt-3' : '')}>
+              <div className="text-right">
+                <span className="text-2xl font-bold" style={{ color: brandColor }}>
+                  {plan.price || '0'}đ
+                </span>
+                <span className="text-sm text-slate-500">{plan.period}</span>
+              </div>
+              <button 
+                className={cn(
+                  "px-5 py-2 rounded-lg text-sm font-medium transition-all",
+                  plan.isPopular ? "text-white shadow-md" : "border-2"
+                )} 
+                style={plan.isPopular 
+                  ? { backgroundColor: brandColor } 
+                  : { borderColor: brandColor, color: brandColor }
+                }
+              >
+                {plan.buttonText || 'Chọn gói'}
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -3936,6 +4956,234 @@ const ServicesPreview = ({
   );
 };
 
+// ============ BENEFITS PREVIEW (Why Choose Us - Different from Services) ============
+type BenefitItem = { id: number; icon: string; title: string; description: string };
+const BenefitsPreview = ({ 
+  items, 
+  brandColor
+}: { 
+  items: BenefitItem[]; 
+  brandColor: string;
+}) => {
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [previewStyle, setPreviewStyle] = useState<'timeline' | 'comparison' | 'highlights'>('timeline');
+
+  const devices = [
+    { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+    { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+    { id: 'mobile' as const, icon: Smartphone, label: 'Mobile' }
+  ];
+
+  const styles = [
+    { id: 'timeline' as const, label: 'Timeline' },
+    { id: 'comparison' as const, label: 'Zigzag' },
+    { id: 'highlights' as const, label: 'Checklist' }
+  ];
+
+  const deviceWidths = {
+    desktop: 'w-full',
+    tablet: 'w-[768px] max-w-full',
+    mobile: 'w-[375px] max-w-full'
+  };
+
+  // Style 1: Timeline (vertical path with dots)
+  const renderTimelineStyle = () => (
+    <div className={cn("py-10 px-6", device === 'mobile' ? 'py-6 px-4' : '')}>
+      <div className="text-center mb-8">
+        <p className="text-sm font-medium mb-2" style={{ color: brandColor }}>TẠI SAO CHỌN CHÚNG TÔI</p>
+        <h3 className={cn("font-bold", device === 'mobile' ? 'text-lg' : 'text-2xl')}>
+          Hành trình cùng bạn
+        </h3>
+      </div>
+      
+      <div className="relative max-w-2xl mx-auto">
+        {/* Timeline line */}
+        <div className="absolute left-6 top-0 bottom-0 w-0.5" style={{ backgroundColor: `${brandColor}30` }}></div>
+        
+        <div className="space-y-6">
+          {items.slice(0, 4).map((item, idx) => (
+            <div key={item.id} className="relative flex gap-6 pl-2">
+              {/* Timeline dot */}
+              <div className="relative z-10 flex-shrink-0">
+                <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold" 
+                  style={{ backgroundColor: brandColor }}>
+                  {idx + 1}
+                </div>
+              </div>
+              
+              {/* Content card */}
+              <div className="flex-1 bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md transition-shadow">
+                <h4 className="font-semibold mb-1">{item.title || `Bước ${idx + 1}`}</h4>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {item.description || 'Mô tả lợi ích...'}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  // Style 2: Zigzag (alternating left/right layout)
+  const renderZigzagStyle = () => (
+    <div className={cn("py-10 px-6", device === 'mobile' ? 'py-6 px-4' : '')}>
+      <div className="text-center mb-8">
+        <p className="text-sm font-medium mb-2" style={{ color: brandColor }}>TẠI SAO CHỌN CHÚNG TÔI</p>
+        <h3 className={cn("font-bold", device === 'mobile' ? 'text-lg' : 'text-2xl')}>
+          Lợi ích khi hợp tác
+        </h3>
+      </div>
+      
+      <div className="max-w-3xl mx-auto space-y-6">
+        {items.slice(0, 4).map((item, idx) => (
+          <div 
+            key={item.id} 
+            className={cn(
+              "flex items-center gap-6",
+              device === 'mobile' ? 'flex-col text-center' : idx % 2 === 1 ? 'flex-row-reverse' : ''
+            )}
+          >
+            {/* Icon box */}
+            <div 
+              className={cn(
+                "flex-shrink-0 rounded-2xl flex items-center justify-center",
+                device === 'mobile' ? 'w-16 h-16' : 'w-24 h-24'
+              )}
+              style={{ backgroundColor: `${brandColor}15` }}
+            >
+              <Star size={device === 'mobile' ? 28 : 40} style={{ color: brandColor }} />
+            </div>
+            
+            {/* Content */}
+            <div className={cn("flex-1", device !== 'mobile' && idx % 2 === 1 ? 'text-right' : '')}>
+              <h4 className="font-semibold text-lg mb-2">{item.title || `Lợi ích ${idx + 1}`}</h4>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {item.description || 'Mô tả chi tiết lợi ích...'}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Style 3: Checklist (clean list with checkmarks)
+  const renderChecklistStyle = () => (
+    <div className={cn("py-10 px-6", device === 'mobile' ? 'py-6 px-4' : '')}>
+      <div className={cn(
+        "max-w-4xl mx-auto rounded-2xl overflow-hidden",
+        device === 'mobile' ? '' : 'flex'
+      )}>
+        {/* Left side - branded */}
+        <div 
+          className={cn(
+            "p-6 text-white",
+            device === 'mobile' ? 'text-center' : 'w-2/5'
+          )}
+          style={{ backgroundColor: brandColor }}
+        >
+          <p className="text-sm opacity-80 mb-2">TẠI SAO CHỌN</p>
+          <h3 className={cn("font-bold mb-4", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
+            Chúng tôi?
+          </h3>
+          <p className="text-sm opacity-80">
+            Những lý do khiến bạn tin tưởng lựa chọn dịch vụ của chúng tôi
+          </p>
+        </div>
+        
+        {/* Right side - checklist */}
+        <div className={cn(
+          "bg-white dark:bg-slate-800 p-6",
+          device === 'mobile' ? '' : 'flex-1'
+        )}>
+          <ul className="space-y-4">
+            {items.slice(0, 5).map((item, idx) => (
+              <li key={item.id} className="flex items-start gap-3 group">
+                <div 
+                  className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 group-hover:scale-110 transition-transform"
+                  style={{ backgroundColor: `${brandColor}15` }}
+                >
+                  <Check size={14} style={{ color: brandColor }} />
+                </div>
+                <div>
+                  <h4 className="font-medium">{item.title || `Lợi ích ${idx + 1}`}</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {item.description || 'Mô tả...'}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="mt-6">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eye size={18} /> Preview Lợi ích
+          </CardTitle>
+          <div className="flex items-center gap-4">
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {styles.map((s) => (
+                <button key={s.id} type="button" onClick={() => setPreviewStyle(s.id)}
+                  className={cn("px-3 py-1 text-xs font-medium rounded-md transition-all",
+                    previewStyle === s.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-500 hover:text-slate-700")}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              {devices.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDevice(d.id)} title={d.label}
+                  className={cn("p-1.5 rounded-md transition-all",
+                    device === d.id ? "bg-white dark:bg-slate-700 shadow-sm" : "text-slate-400 hover:text-slate-600")}>
+                  <d.icon size={16} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className={cn("mx-auto transition-all duration-300", deviceWidths[device])}>
+          <div className="border rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg">
+            <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2 flex items-center gap-2 border-b">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 ml-4">
+                <div className="bg-white dark:bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 max-w-xs">yoursite.com/why-us</div>
+              </div>
+            </div>
+
+            {previewStyle === 'timeline' && renderTimelineStyle()}
+            {previewStyle === 'comparison' && renderZigzagStyle()}
+            {previewStyle === 'highlights' && renderChecklistStyle()}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Style: <strong className="text-slate-700 dark:text-slate-300">{styles.find(s => s.id === previewStyle)?.label}</strong>
+            {' • '}
+            {device === 'desktop' && '1920px'}
+            {device === 'tablet' && '768px'}
+            {device === 'mobile' && '375px'}
+          </span>
+          <span>{items.length} lợi ích</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 // ============ ABOUT PREVIEW ============
 type AboutConfig = {
   layout: string;
@@ -3965,7 +5213,7 @@ const AboutPreview = ({
 
   const styles = [
     { id: 'split' as const, label: 'Split' },
-    { id: 'center' as const, label: 'Center' },
+    { id: 'center' as const, label: 'Cards' },
     { id: 'overlay' as const, label: 'Overlay' }
   ];
 
@@ -4023,37 +5271,64 @@ const AboutPreview = ({
     </div>
   );
 
-  // Style 2: Center
-  const renderCenterStyle = () => (
-    <div className={cn("text-center py-12 px-4", device === 'mobile' ? 'py-8' : '')}>
-      {config.subHeading && (
-        <p className="text-sm font-medium mb-2" style={{ color: brandColor }}>
-          {config.subHeading}
-        </p>
-      )}
-      <h2 className={cn("font-bold mb-4", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
-        {config.heading || 'Về chúng tôi'}
-      </h2>
-      <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 max-w-2xl mx-auto">
-        {config.description || 'Mô tả về công ty...'}
-      </p>
-      {config.stats.length > 0 && (
-        <div className={cn("flex justify-center gap-8 mb-6", device === 'mobile' ? 'gap-4 flex-wrap' : '')}>
-          {config.stats.slice(0, 4).map((stat) => (
-            <div key={stat.id} className="text-center">
-              <div className={cn("font-bold", device === 'mobile' ? 'text-2xl' : 'text-3xl')} style={{ color: brandColor }}>
-                {stat.value}
+  // Style 2: Cards (Stats focus with image grid)
+  const renderCardsStyle = () => (
+    <div className={cn("py-10 px-4", device === 'mobile' ? 'py-6' : '')} style={{ backgroundColor: `${brandColor}05` }}>
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className={cn("text-center mb-8", device === 'mobile' ? 'mb-6' : '')}>
+          {config.subHeading && (
+            <p className="text-sm font-medium mb-2" style={{ color: brandColor }}>
+              {config.subHeading}
+            </p>
+          )}
+          <h2 className={cn("font-bold", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
+            {config.heading || 'Về chúng tôi'}
+          </h2>
+        </div>
+
+        {/* Main content grid */}
+        <div className={cn("grid gap-4", device === 'mobile' ? 'grid-cols-1' : 'grid-cols-3')}>
+          {/* Image card - spans 2 cols on desktop */}
+          <div className={cn(
+            "rounded-2xl overflow-hidden",
+            device === 'mobile' ? 'aspect-video' : 'col-span-2 row-span-2'
+          )}>
+            {config.image ? (
+              <img src={config.image} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
+                <ImageIcon size={48} style={{ color: brandColor }} className="opacity-50" />
               </div>
-              <div className="text-xs text-slate-500">{stat.label}</div>
+            )}
+          </div>
+
+          {/* Stats cards */}
+          {config.stats.slice(0, 2).map((stat, idx) => (
+            <div key={stat.id} className={cn(
+              "bg-white dark:bg-slate-800 rounded-2xl p-5 flex flex-col justify-center",
+              device === 'mobile' ? 'text-center' : ''
+            )} style={{ borderLeft: `4px solid ${brandColor}` }}>
+              <div className={cn("font-bold mb-1", device === 'mobile' ? 'text-2xl' : 'text-3xl')} style={{ color: brandColor }}>
+                {stat.value || '0'}
+              </div>
+              <div className="text-sm text-slate-500 dark:text-slate-400">{stat.label || 'Label'}</div>
             </div>
           ))}
         </div>
-      )}
-      {config.buttonText && (
-        <button className="px-6 py-2.5 rounded-lg text-white" style={{ backgroundColor: brandColor }}>
-          {config.buttonText}
-        </button>
-      )}
+
+        {/* Description + Button */}
+        <div className={cn("mt-6 text-center", device === 'mobile' ? 'mt-4' : '')}>
+          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mb-4">
+            {config.description || 'Mô tả về công ty...'}
+          </p>
+          {config.buttonText && (
+            <button className="px-6 py-2.5 rounded-full text-white font-medium" style={{ backgroundColor: brandColor }}>
+              {config.buttonText}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 
@@ -4136,7 +5411,7 @@ const AboutPreview = ({
             </div>
 
             {previewStyle === 'split' && renderSplitStyle()}
-            {previewStyle === 'center' && renderCenterStyle()}
+            {previewStyle === 'center' && renderCardsStyle()}
             {previewStyle === 'overlay' && renderOverlayStyle()}
           </div>
         </div>
@@ -4154,7 +5429,15 @@ const AboutPreview = ({
 };
 
 // ============ CTA PREVIEW ============
-const CtaPreview = ({ brandColor }: { brandColor: string }) => {
+type CtaConfig = {
+  title: string;
+  description: string;
+  buttonText: string;
+  buttonLink: string;
+  secondaryButtonText: string;
+  secondaryButtonLink: string;
+};
+const CtaPreview = ({ config, brandColor }: { config: CtaConfig; brandColor: string }) => {
   const [device, setDevice] = useState<PreviewDevice>('desktop');
   const [previewStyle, setPreviewStyle] = useState<'banner' | 'split' | 'minimal'>('banner');
 
@@ -4180,18 +5463,20 @@ const CtaPreview = ({ brandColor }: { brandColor: string }) => {
   const renderBannerStyle = () => (
     <div className={cn("py-12 px-4 text-center text-white", device === 'mobile' ? 'py-8' : '')} style={{ backgroundColor: brandColor }}>
       <h2 className={cn("font-bold mb-3", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
-        Sẵn sàng bắt đầu?
+        {config.title || 'Sẵn sàng bắt đầu?'}
       </h2>
       <p className={cn("opacity-90 mb-6", device === 'mobile' ? 'text-sm' : '')}>
-        Đăng ký ngay hôm nay để nhận ưu đãi đặc biệt
+        {config.description || 'Đăng ký ngay hôm nay để nhận ưu đãi đặc biệt'}
       </p>
       <div className={cn("flex gap-3 justify-center", device === 'mobile' ? 'flex-col items-center' : '')}>
         <button className="px-6 py-2.5 bg-white rounded-lg font-medium" style={{ color: brandColor }}>
-          Đăng ký ngay
+          {config.buttonText || 'Đăng ký ngay'}
         </button>
-        <button className="px-6 py-2.5 border border-white/30 rounded-lg">
-          Tìm hiểu thêm
-        </button>
+        {config.secondaryButtonText && (
+          <button className="px-6 py-2.5 border border-white/30 rounded-lg">
+            {config.secondaryButtonText}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -4201,19 +5486,21 @@ const CtaPreview = ({ brandColor }: { brandColor: string }) => {
     <div className={cn("flex items-center", device === 'mobile' ? 'flex-col p-4 text-center' : 'p-8')} style={{ backgroundColor: `${brandColor}08` }}>
       <div className="flex-1">
         <h2 className={cn("font-bold mb-2", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
-          Sẵn sàng bắt đầu?
+          {config.title || 'Sẵn sàng bắt đầu?'}
         </h2>
         <p className="text-slate-600 dark:text-slate-400 text-sm">
-          Đăng ký ngay hôm nay để nhận ưu đãi đặc biệt
+          {config.description || 'Đăng ký ngay hôm nay để nhận ưu đãi đặc biệt'}
         </p>
       </div>
       <div className={cn("flex gap-3", device === 'mobile' ? 'mt-4' : '')}>
         <button className="px-5 py-2 rounded-lg text-white" style={{ backgroundColor: brandColor }}>
-          Đăng ký
+          {config.buttonText || 'Đăng ký'}
         </button>
-        <button className="px-5 py-2 rounded-lg border" style={{ borderColor: brandColor, color: brandColor }}>
-          Liên hệ
-        </button>
+        {config.secondaryButtonText && (
+          <button className="px-5 py-2 rounded-lg border" style={{ borderColor: brandColor, color: brandColor }}>
+            {config.secondaryButtonText}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -4221,12 +5508,12 @@ const CtaPreview = ({ brandColor }: { brandColor: string }) => {
   // Style 3: Minimal
   const renderMinimalStyle = () => (
     <div className={cn("py-8 px-4 text-center", device === 'mobile' ? 'py-6' : '')}>
-      <p className="text-slate-500 dark:text-slate-400 text-sm mb-2">Bạn cần hỗ trợ?</p>
+      <p className="text-slate-500 dark:text-slate-400 text-sm mb-2">{config.description || 'Bạn cần hỗ trợ?'}</p>
       <h2 className={cn("font-bold mb-4", device === 'mobile' ? 'text-lg' : 'text-xl')}>
-        Liên hệ với chúng tôi ngay
+        {config.title || 'Liên hệ với chúng tôi ngay'}
       </h2>
       <button className="px-8 py-3 rounded-full text-white font-medium" style={{ backgroundColor: brandColor }}>
-        Liên hệ ngay →
+        {config.buttonText || 'Liên hệ ngay'} →
       </button>
     </div>
   );
@@ -4303,6 +5590,33 @@ type ContactConfig = {
   formFields: string[];
   socialLinks: Array<{ id: number; platform: string; url: string }>;
 };
+
+const SocialIcon = ({ platform, size = 16 }: { platform: string; size?: number }) => {
+  const icons: Record<string, React.ReactNode> = {
+    facebook: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+      </svg>
+    ),
+    zalo: (
+      <svg width={size} height={size} viewBox="0 0 48 48" fill="currentColor">
+        <path d="M24 4C12.954 4 4 12.954 4 24s8.954 20 20 20 20-8.954 20-20S35.046 4 24 4zm5.678 26.282c-.18.227-.468.349-.766.349H16.27c-.425 0-.816-.242-.998-.627-.18-.385-.117-.843.165-1.167l8.24-9.515h-7.389c-.552 0-1-.448-1-1s.448-1 1-1h12.389c.425 0 .816.242.998.627.18.385.117.843-.165 1.167l-8.24 9.515h8.407c.552 0 1 .448 1 1 0 .298-.131.577-.358.765-.138.115-.241.232-.293.386z"/>
+      </svg>
+    ),
+    youtube: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+      </svg>
+    ),
+    tiktok: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
+      </svg>
+    ),
+  };
+  return icons[platform] || <Globe size={size} />;
+};
+
 const ContactPreview = ({ 
   config, 
   brandColor 
@@ -4320,7 +5634,7 @@ const ContactPreview = ({
   ];
 
   const styles = [
-    { id: 'split' as const, label: 'Split' },
+    { id: 'split' as const, label: 'Hero' },
     { id: 'cards' as const, label: 'Cards' },
     { id: 'minimal' as const, label: 'Minimal' }
   ];
@@ -4331,39 +5645,72 @@ const ContactPreview = ({
     mobile: 'w-[375px] max-w-full'
   };
 
-  // Style 1: Split
-  const renderSplitStyle = () => (
-    <div className={cn("flex gap-8", device === 'mobile' ? 'flex-col p-4' : 'p-8')}>
-      <div className="flex-1">
-        <h2 className={cn("font-bold mb-4", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Liên hệ với chúng tôi</h2>
-        <div className="space-y-3 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
-              <MapPin size={14} style={{ color: brandColor }} />
-            </div>
-            <span className="text-sm">{config.address || 'Địa chỉ'}</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
-              <Phone size={14} style={{ color: brandColor }} />
-            </div>
-            <span className="text-sm">{config.phone || 'Số điện thoại'}</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
-              <Mail size={14} style={{ color: brandColor }} />
-            </div>
-            <span className="text-sm">{config.email || 'Email'}</span>
-          </div>
-        </div>
+  // Style 1: Hero Banner (Large CTA style)
+  const renderHeroStyle = () => (
+    <div className={cn("py-12 px-4 relative overflow-hidden", device === 'mobile' ? 'py-8' : '')} style={{ backgroundColor: brandColor }}>
+      {/* Background pattern */}
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/20 -translate-y-1/2 translate-x-1/2"></div>
+        <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-white/20 translate-y-1/2 -translate-x-1/2"></div>
       </div>
-      <div className="flex-1">
-        <div className="space-y-3">
-          <input className="w-full px-4 py-2 border rounded-lg text-sm" placeholder="Họ và tên" />
-          <input className="w-full px-4 py-2 border rounded-lg text-sm" placeholder="Email" />
-          <textarea className="w-full px-4 py-2 border rounded-lg text-sm h-20" placeholder="Nội dung"></textarea>
-          <button className="w-full py-2 rounded-lg text-white" style={{ backgroundColor: brandColor }}>Gửi tin nhắn</button>
+      
+      <div className="relative max-w-3xl mx-auto text-center text-white">
+        <h2 className={cn("font-bold mb-3", device === 'mobile' ? 'text-xl' : 'text-2xl')}>
+          Liên hệ với chúng tôi
+        </h2>
+        <p className={cn("opacity-90 mb-8", device === 'mobile' ? 'text-sm' : '')}>
+          Chúng tôi luôn sẵn sàng hỗ trợ bạn
+        </p>
+        
+        {/* Contact cards */}
+        <div className={cn(
+          "grid gap-4",
+          device === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'
+        )}>
+          <a href={`tel:${config.phone}`} className="bg-white/10 backdrop-blur-sm rounded-xl p-5 hover:bg-white/20 transition-colors group">
+            <div className="w-12 h-12 rounded-full bg-white/20 mx-auto mb-3 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Phone size={20} className="text-white" />
+            </div>
+            <h4 className="font-medium mb-1">Hotline</h4>
+            <p className="text-sm opacity-80">{config.phone || '1900 1234'}</p>
+          </a>
+          
+          <a href={`mailto:${config.email}`} className="bg-white/10 backdrop-blur-sm rounded-xl p-5 hover:bg-white/20 transition-colors group">
+            <div className="w-12 h-12 rounded-full bg-white/20 mx-auto mb-3 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Mail size={20} className="text-white" />
+            </div>
+            <h4 className="font-medium mb-1">Email</h4>
+            <p className="text-sm opacity-80">{config.email || 'contact@example.com'}</p>
+          </a>
+          
+          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 hover:bg-white/20 transition-colors group">
+            <div className="w-12 h-12 rounded-full bg-white/20 mx-auto mb-3 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <MapPin size={20} className="text-white" />
+            </div>
+            <h4 className="font-medium mb-1">Địa chỉ</h4>
+            <p className="text-sm opacity-80 line-clamp-2">{config.address || '123 ABC Street'}</p>
+          </div>
         </div>
+        
+        {/* Working hours */}
+        {config.workingHours && (
+          <p className="mt-6 text-sm opacity-70">
+            Giờ làm việc: {config.workingHours}
+          </p>
+        )}
+        
+        {/* Social Links */}
+        {config.socialLinks.filter(s => s.url).length > 0 && (
+          <div className="flex justify-center gap-3 mt-6">
+            {config.socialLinks.filter(s => s.url).map((social) => (
+              <a key={social.id} href={social.url} target="_blank" rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+                title={social.platform}>
+                <SocialIcon platform={social.platform} size={18} />
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -4396,8 +5743,22 @@ const ContactPreview = ({
         </div>
       </div>
       {config.showMap && (
-        <div className="aspect-video bg-slate-100 rounded-xl flex items-center justify-center">
+        <div className="aspect-video bg-slate-100 dark:bg-slate-800 rounded-xl flex items-center justify-center">
           <MapPin size={32} className="text-slate-300" />
+        </div>
+      )}
+      
+      {/* Social Links */}
+      {config.socialLinks.filter(s => s.url).length > 0 && (
+        <div className="flex justify-center gap-3 mt-6">
+          {config.socialLinks.filter(s => s.url).map((social) => (
+            <a key={social.id} href={social.url} target="_blank" rel="noopener noreferrer"
+              className="w-10 h-10 rounded-full flex items-center justify-center border border-slate-200 dark:border-slate-700 hover:border-accent transition-colors"
+              style={{ color: brandColor }}
+              title={social.platform}>
+              <SocialIcon platform={social.platform} size={18} />
+            </a>
+          ))}
         </div>
       )}
     </div>
@@ -4416,6 +5777,20 @@ const ContactPreview = ({
           <Mail size={16} /> {config.email || 'email@example.com'}
         </a>
       </div>
+      
+      {/* Social Links */}
+      {config.socialLinks.filter(s => s.url).length > 0 && (
+        <div className="flex justify-center gap-3 mt-6">
+          {config.socialLinks.filter(s => s.url).map((social) => (
+            <a key={social.id} href={social.url} target="_blank" rel="noopener noreferrer"
+              className="w-9 h-9 rounded-full flex items-center justify-center border transition-colors"
+              style={{ borderColor: brandColor, color: brandColor }}
+              title={social.platform}>
+              <SocialIcon platform={social.platform} size={16} />
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 
@@ -4462,7 +5837,7 @@ const ContactPreview = ({
               </div>
             </div>
 
-            {previewStyle === 'split' && renderSplitStyle()}
+            {previewStyle === 'split' && renderHeroStyle()}
             {previewStyle === 'cards' && renderCardsStyle()}
             {previewStyle === 'minimal' && renderMinimalStyle()}
           </div>
@@ -4663,7 +6038,7 @@ const CaseStudyPreview = ({
 
   const styles = [
     { id: 'grid' as const, label: 'Grid' },
-    { id: 'masonry' as const, label: 'Masonry' },
+    { id: 'masonry' as const, label: 'Featured' },
     { id: 'slider' as const, label: 'Slider' }
   ];
 
@@ -4702,34 +6077,95 @@ const CaseStudyPreview = ({
     </div>
   );
 
-  // Style 2: Masonry
-  const renderMasonryStyle = () => (
-    <div className={cn("py-8 px-4", device === 'mobile' ? 'py-6' : '')}>
-      <h2 className={cn("font-bold text-center mb-6", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Portfolio</h2>
-      <div className={cn("columns-1 gap-4", device === 'tablet' && 'columns-2', device === 'desktop' && 'columns-3')}>
-        {projects.slice(0, 4).map((project, idx) => (
-          <div key={project.id} className={cn("break-inside-avoid mb-4 bg-white dark:bg-slate-800 rounded-xl overflow-hidden border group cursor-pointer", idx % 2 === 0 ? '' : 'pt-0')}>
-            <div className={cn("bg-slate-100 dark:bg-slate-700 relative overflow-hidden", idx % 2 === 0 ? 'aspect-video' : 'aspect-square')}>
-              {project.image ? (
-                <img src={project.image} alt="" className="w-full h-full object-cover" />
+  // Style 2: Featured (1 large + 2 small)
+  const renderFeaturedStyle = () => {
+    const featured = projects[0];
+    const others = projects.slice(1, 3);
+    
+    return (
+      <div className={cn("py-10 px-4", device === 'mobile' ? 'py-6' : '')} style={{ backgroundColor: `${brandColor}03` }}>
+        <div className="text-center mb-8">
+          <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: brandColor }}>Portfolio</p>
+          <h2 className={cn("font-bold", device === 'mobile' ? 'text-xl' : 'text-2xl')}>Dự án tiêu biểu</h2>
+        </div>
+        
+        <div className={cn(
+          "grid gap-4",
+          device === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'
+        )}>
+          {/* Featured project - large */}
+          <div className={cn(
+            "bg-white dark:bg-slate-800 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 group cursor-pointer",
+            device === 'mobile' ? '' : 'col-span-2 row-span-2'
+          )}>
+            <div className={cn(
+              "relative overflow-hidden",
+              device === 'mobile' ? 'aspect-video' : 'aspect-[4/3]'
+            )}>
+              {featured?.image ? (
+                <img src={featured.image} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}15` }}>
-                  <ImageIcon size={32} style={{ color: brandColor }} />
+                <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}10` }}>
+                  <ImageIcon size={48} style={{ color: brandColor }} className="opacity-50" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <button className="px-4 py-2 rounded-lg bg-white text-sm font-medium">Xem chi tiết</button>
+              {/* Overlay with info */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <div className="absolute bottom-0 left-0 right-0 p-6">
+                  <span className="inline-block px-3 py-1 rounded-full text-xs font-medium text-white mb-3" style={{ backgroundColor: brandColor }}>
+                    {featured?.category || 'Danh mục'}
+                  </span>
+                  <h3 className="text-white font-bold text-xl mb-2">{featured?.title || 'Tên dự án'}</h3>
+                  <p className="text-white/80 text-sm line-clamp-2">{featured?.description || 'Mô tả dự án...'}</p>
+                </div>
               </div>
             </div>
-            <div className="p-3">
-              <span className="text-xs font-medium" style={{ color: brandColor }}>{project.category}</span>
-              <h4 className="font-semibold text-sm">{project.title || 'Dự án'}</h4>
-            </div>
+            {/* Always visible info on mobile */}
+            {device === 'mobile' && (
+              <div className="p-4">
+                <span className="text-xs font-medium" style={{ color: brandColor }}>{featured?.category}</span>
+                <h3 className="font-semibold mt-1">{featured?.title || 'Dự án'}</h3>
+              </div>
+            )}
           </div>
-        ))}
+
+          {/* Other projects - small cards */}
+          {others.map((project) => (
+            <div key={project.id} className="bg-white dark:bg-slate-800 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 group cursor-pointer">
+              <div className="aspect-video relative overflow-hidden">
+                {project.image ? (
+                  <img src={project.image} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: `${brandColor}10` }}>
+                    <ImageIcon size={28} style={{ color: brandColor }} className="opacity-50" />
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center">
+                    <ExternalLink size={16} className="text-slate-700" />
+                  </div>
+                </div>
+              </div>
+              <div className="p-4">
+                <span className="text-xs font-medium" style={{ color: brandColor }}>{project.category || 'Danh mục'}</span>
+                <h4 className="font-semibold mt-1">{project.title || 'Dự án'}</h4>
+                <p className="text-xs text-slate-500 mt-1 line-clamp-1">{project.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        {projects.length > 3 && (
+          <div className="text-center mt-6">
+            <button className="px-6 py-2.5 rounded-full border-2 text-sm font-medium transition-colors hover:bg-opacity-10" 
+              style={{ borderColor: brandColor, color: brandColor }}>
+              Xem tất cả dự án ({projects.length})
+            </button>
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   // Style 3: Slider
   const renderSliderStyle = () => (
@@ -4809,7 +6245,7 @@ const CaseStudyPreview = ({
             </div>
 
             {previewStyle === 'grid' && renderGridStyle()}
-            {previewStyle === 'masonry' && renderMasonryStyle()}
+            {previewStyle === 'masonry' && renderFeaturedStyle()}
             {previewStyle === 'slider' && renderSliderStyle()}
           </div>
         </div>
@@ -5475,6 +6911,24 @@ const HomeComponentForm = ({ isEdit = false }) => {
     showSocialLinks: true
   });
 
+  // Stats state
+  const [statsItems, setStatsItems] = useState([
+    { id: 1, value: '1000+', label: 'Khách hàng' },
+    { id: 2, value: '50+', label: 'Đối tác' },
+    { id: 3, value: '99%', label: 'Hài lòng' },
+    { id: 4, value: '24/7', label: 'Hỗ trợ' }
+  ]);
+
+  // CTA state
+  const [ctaConfig, setCtaConfig] = useState({
+    title: 'Sẵn sàng bắt đầu?',
+    description: 'Đăng ký ngay hôm nay để nhận ưu đãi đặc biệt',
+    buttonText: 'Đăng ký ngay',
+    buttonLink: '/register',
+    secondaryButtonText: 'Tìm hiểu thêm',
+    secondaryButtonLink: '/about'
+  });
+
   const handleTypeSelect = (selectedType: string) => {
     setType(selectedType);
     setStep(2);
@@ -5653,17 +7107,40 @@ const HomeComponentForm = ({ isEdit = false }) => {
       case 'Stats':
         return (
           <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4">
-            <h3 className="font-medium">Số liệu thống kê</h3>
-            {[1, 2, 3, 4].map(i => (
-              <div key={i} className="flex gap-4 items-end">
-                <div className="space-y-1 flex-1">
-                  <Label>Số liệu {i}</Label>
-                  <Input placeholder="VD: 1000+" />
+            <div className="flex justify-between items-center">
+              <h3 className="font-medium">Số liệu thống kê</h3>
+              <Button type="button" variant="outline" size="sm" className="gap-2 h-8" onClick={() => {
+                setStatsItems([...statsItems, { id: Date.now(), value: '', label: '' }]);
+              }}>
+                <Plus size={14} /> Thêm
+              </Button>
+            </div>
+            {statsItems.map((item, idx) => (
+              <div key={item.id} className="flex gap-3 items-center group">
+                <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] text-slate-500 font-medium shrink-0">
+                  {idx + 1}
                 </div>
                 <div className="space-y-1 flex-1">
-                  <Label>Nhãn {i}</Label>
-                  <Input placeholder="VD: Khách hàng hài lòng" />
+                  <Input 
+                    placeholder="VD: 1000+" 
+                    value={item.value}
+                    onChange={(e) => setStatsItems(statsItems.map(s => s.id === item.id ? {...s, value: e.target.value} : s))}
+                  />
                 </div>
+                <div className="space-y-1 flex-1">
+                  <Input 
+                    placeholder="VD: Khách hàng hài lòng" 
+                    value={item.label}
+                    onChange={(e) => setStatsItems(statsItems.map(s => s.id === item.id ? {...s, label: e.target.value} : s))}
+                  />
+                </div>
+                <button 
+                  type="button"
+                  onClick={() => statsItems.length > 1 && setStatsItems(statsItems.filter(s => s.id !== item.id))}
+                  className="text-slate-300 hover:text-red-500 transition-colors p-1 opacity-0 group-hover:opacity-100"
+                >
+                  <Trash2 size={16} />
+                </button>
               </div>
             ))}
           </div>
@@ -6073,37 +7550,6 @@ const HomeComponentForm = ({ isEdit = false }) => {
       case 'About':
         return (
           <div className="space-y-6 border-t border-slate-100 dark:border-slate-800 pt-4">
-             {/* Layout Selection */}
-             <div>
-               <Label className="mb-3 block text-base">Giao diện hiển thị</Label>
-               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <LayoutOption 
-                    value="split-left" 
-                    label="Ảnh trái - Tin phải" 
-                    current={aboutConfig.layout} 
-                    onChange={(v) => setAboutConfig({...aboutConfig, layout: v})} 
-                  />
-                  <LayoutOption 
-                    value="split-right" 
-                    label="Tin trái - Ảnh phải" 
-                    current={aboutConfig.layout} 
-                    onChange={(v) => setAboutConfig({...aboutConfig, layout: v})} 
-                  />
-                  <LayoutOption 
-                    value="center" 
-                    label="Căn giữa (Center)" 
-                    current={aboutConfig.layout} 
-                    onChange={(v) => setAboutConfig({...aboutConfig, layout: v})} 
-                  />
-                  <LayoutOption 
-                    value="overlay" 
-                    label="Nền ảnh (Overlay)" 
-                    current={aboutConfig.layout} 
-                    onChange={(v) => setAboutConfig({...aboutConfig, layout: v})} 
-                  />
-               </div>
-             </div>
-
              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
@@ -6222,20 +7668,55 @@ const HomeComponentForm = ({ isEdit = false }) => {
             <h3 className="font-medium">Nội dung CTA</h3>
             <div className="space-y-2">
               <Label>Tiêu đề</Label>
-              <Input placeholder="Đăng ký ngay hôm nay" />
+              <Input 
+                placeholder="Đăng ký ngay hôm nay" 
+                value={ctaConfig.title}
+                onChange={(e) => setCtaConfig({...ctaConfig, title: e.target.value})}
+              />
             </div>
             <div className="space-y-2">
               <Label>Mô tả ngắn</Label>
-              <textarea className="w-full h-20 rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Mô tả ưu đãi..."></textarea>
+              <textarea 
+                className="w-full h-20 rounded-md border border-input bg-background px-3 py-2 text-sm" 
+                placeholder="Mô tả ưu đãi..."
+                value={ctaConfig.description}
+                onChange={(e) => setCtaConfig({...ctaConfig, description: e.target.value})}
+              />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Text nút bấm</Label>
-                <Input placeholder="Đăng ký" />
+                <Label>Nút chính</Label>
+                <Input 
+                  placeholder="Đăng ký" 
+                  value={ctaConfig.buttonText}
+                  onChange={(e) => setCtaConfig({...ctaConfig, buttonText: e.target.value})}
+                />
               </div>
               <div className="space-y-2">
-                <Label>Link</Label>
-                <Input placeholder="/register" />
+                <Label>Link nút chính</Label>
+                <Input 
+                  placeholder="/register" 
+                  value={ctaConfig.buttonLink}
+                  onChange={(e) => setCtaConfig({...ctaConfig, buttonLink: e.target.value})}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Nút phụ (tuỳ chọn)</Label>
+                <Input 
+                  placeholder="Tìm hiểu thêm" 
+                  value={ctaConfig.secondaryButtonText}
+                  onChange={(e) => setCtaConfig({...ctaConfig, secondaryButtonText: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Link nút phụ</Label>
+                <Input 
+                  placeholder="/about" 
+                  value={ctaConfig.secondaryButtonLink}
+                  onChange={(e) => setCtaConfig({...ctaConfig, secondaryButtonLink: e.target.value})}
+                />
               </div>
             </div>
           </div>
@@ -6835,12 +8316,7 @@ const HomeComponentForm = ({ isEdit = false }) => {
         <HeroBannerPreview slides={heroSlides} brandColor={brandColor} />
       )}
       {type === 'Stats' && (
-        <StatsPreview items={[
-          { value: '', label: '' },
-          { value: '', label: '' },
-          { value: '', label: '' },
-          { value: '', label: '' }
-        ]} brandColor={brandColor} />
+        <StatsPreview items={statsItems} brandColor={brandColor} />
       )}
       {type === 'FAQ' && (
         <FaqPreview items={faqItems} brandColor={brandColor} />
@@ -6854,18 +8330,24 @@ const HomeComponentForm = ({ isEdit = false }) => {
       {type === 'Pricing' && (
         <PricingPreview plans={pricingPlans} brandColor={brandColor} />
       )}
-      {(type === 'Services' || type === 'Benefits') && (
+      {type === 'Services' && (
         <ServicesPreview 
-          items={type === 'Services' ? servicesConfig.items : benefitsConfig.items} 
+          items={servicesConfig.items} 
           brandColor={brandColor} 
-          componentType={type as 'Services' | 'Benefits'} 
+          componentType="Services"
+        />
+      )}
+      {type === 'Benefits' && (
+        <BenefitsPreview 
+          items={benefitsConfig.items} 
+          brandColor={brandColor} 
         />
       )}
       {type === 'About' && (
         <AboutPreview config={aboutConfig} brandColor={brandColor} />
       )}
       {type === 'CTA' && (
-        <CtaPreview brandColor={brandColor} />
+        <CtaPreview config={ctaConfig} brandColor={brandColor} />
       )}
       {type === 'Contact' && (
         <ContactPreview config={contactConfig} brandColor={brandColor} />
